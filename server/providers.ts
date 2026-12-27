@@ -75,6 +75,9 @@ export function note(
 export interface LocalProvider extends Provider {
   ai: LocalAi;
 }
+/** They all run in the same programs of this computer. */
+export const SAME_PROGRAMS = ['local', 'online'] as const;
+
 export type Providers = Record<ProviderId, Provider> & {
   local: LocalProvider;
   online: LocalProvider;
