@@ -196,10 +196,13 @@ export interface AppsOptions {
   listening?: () => Promise<Set<string>>;
 }
 
-/** A number that programs rarely choose by themselves. */
-function freePort(taken: Set<string>): number {
+/**
+ * A number that programs rarely choose by themselves. The systems lend the higher ones to outgoing
+ * connections, from 32,768 on Linux: one could be taken just before the app wants it.
+ */
+export function freePort(taken: Set<string>): number {
   for (;;) {
-    const port = 42_000 + Math.floor(Math.random() * 5000);
+    const port = 27_500 + Math.floor(Math.random() * 5000);
     if (!HOSTS.some((host) => taken.has(nameOf({ host, port })))) return port;
   }
 }

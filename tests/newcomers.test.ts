@@ -62,6 +62,11 @@ const makes = (file: string): string =>
   windows
     ? `Write-Output 'Hello'; New-Item -Path '${file}' | Out-Null`
     : `echo Hello; : > '${file}'`;
+/** Goes on once this file is there: how fast the computer is does not matter. */
+const waits = (file: string): string =>
+  windows
+    ? `while (-not (Test-Path '${file}')) { Start-Sleep -Milliseconds 50 }; `
+    : `while [ ! -e '${file}' ]; do sleep 0.05; done; `;
 
 it('only runs the command of the maker', () => {
   for (const id of INSTALLABLE) {
@@ -78,7 +83,8 @@ it('only runs the command of the maker', () => {
 });
 
 it('installs before the eyes of the person, then looks for it', async () => {
-  command = makes(program());
+  const signal = path.join(folder, 'go-on');
+  command = waits(signal) + makes(program());
   expect(await ask('codex', 'install')).toBeUndefined();
   expect(terminals.state.list).toMatchObject([
     { isBusy: true, setUp: { provider: 'codex', step: 'install' } },
@@ -88,6 +94,7 @@ it('installs before the eyes of the person, then looks for it', async () => {
   // A second click changes nothing.
   expect(await ask('codex', 'install')).toBeUndefined();
   expect(terminals.state.list).toHaveLength(1);
+  await writeFile(signal, '');
   await until(() => setUp()?.hasWorked === true);
   // Codex also makes the AIs of the computer work.
   expect(looked).toEqual(['codex', 'local', 'online']);

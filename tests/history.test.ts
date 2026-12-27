@@ -6,6 +6,7 @@ import { compare } from '../server/diff.ts';
 import { History } from '../server/history.ts';
 
 const TALK = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
 let home: string;
 let project: string;
 let history: History;
@@ -229,11 +230,27 @@ describe('the files of a project', () => {
     const before = new Date(Date.now() - 3 * 60 * 60_000);
     for (const name of await readdir(contents))
       await utimes(path.join(contents, name), before, before);
-    await history.tidy(new Set([TALK]));
+    await history.tidy((id) => id === TALK);
     expect(await history.view(TALK, 'm1')).toHaveLength(1);
     expect(await history.redo(TALK, 'm1')).toMatchObject({ files: 1 });
-    await history.tidy(new Set());
+    await history.tidy(() => false);
     expect(await readdir(contents)).toEqual([]);
     expect(await history.view(TALK, 'm1')).toBeNull();
+
+    // The next one in this project does not count on what has just left.
+    await history.begin(OTHER, 'm1', project);
+    await write('a.txt', 'three');
+    await history.finish(OTHER);
+    expect(await history.restore(OTHER, 'm1')).toMatchObject({ files: 1, kept: [] });
+  });
+
+  it('stay when they begin while the others leave', async () => {
+    const talks = new Set<string>();
+    const leaving = history.tidy((id) => talks.has(id));
+    talks.add(TALK);
+    await history.begin(TALK, 'm1', project);
+    await leaving;
+    await write('new.txt', 'one');
+    expect((await history.finish(TALK))?.changes).toEqual([{ path: 'new.txt', kind: 'added' }]);
   });
 });

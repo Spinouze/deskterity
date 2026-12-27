@@ -13,7 +13,14 @@ import { Launcher, type LaunchDesk } from '../server/launcher.ts';
 import { MediaStore } from '../server/media.ts';
 import { Previews } from '../server/preview.ts';
 import { headersFor, headersFrom } from '../server/proxy.ts';
-import { Apps, portsIn, readListening, type AppOutcome, type Target } from '../server/running.ts';
+import {
+  Apps,
+  freePort,
+  portsIn,
+  readListening,
+  type AppOutcome,
+  type Target,
+} from '../server/running.ts';
 import { ToolHub } from '../server/tools.ts';
 import { isUsualStart } from '../server/usual.ts';
 import { Vault } from '../server/vault.ts';
@@ -21,7 +28,7 @@ import { createWebServer } from '../server/web.ts';
 import { newConversation } from '../server/worklog.ts';
 import type { Activity, Approvals, Conversation } from '../shared/protocol.ts';
 
-const PORT = 43931;
+const PORT = 23931;
 const nobody = new AbortController().signal;
 let folder: string;
 
@@ -70,6 +77,16 @@ describe('The words of a program', () => {
     expect([...readListening(windows)]).toEqual(['127.0.0.1 135', '127.0.0.1 4317', '::1 5173']);
     const linux = 'tcp6       0      0 :::3000                 :::*                    LISTEN';
     expect([...readListening(linux)]).toEqual(['127.0.0.1 3000', '::1 3000']);
+  });
+});
+
+describe('The number given to an app', () => {
+  it('is free, and never one that a system lends to its connections', () => {
+    const all = Array.from({ length: 5000 }, (_, rank) => 27_500 + rank);
+    const left = 30_123;
+    const taken = new Set(all.filter((port) => port !== left).map((port) => `127.0.0.1 ${port}`));
+    expect(freePort(taken)).toBe(left);
+    for (let turn = 0; turn < 2000; turn += 1) expect(freePort(new Set())).toBeLessThan(32_768);
   });
 });
 

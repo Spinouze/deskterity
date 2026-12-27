@@ -1570,7 +1570,7 @@ export class App {
       ({ request }) => request.files ?? [],
     );
     await this.options.attachments?.tidy(new Set([...given.map(({ id }) => id), ...planned]));
-    await this.options.history?.tidy(new Set(kept.map(({ id }) => id)));
+    await this.options.history?.tidy((id) => this.sessions.has(id) || this.deleted.has(id));
     // One that could not be read may still need its copy.
     if (damaged.length === 0) await this.options.copies?.tidy();
   }

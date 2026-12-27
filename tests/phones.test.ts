@@ -22,7 +22,7 @@ import { suggestConfig } from '../shared/config.ts';
 import type { ClientMessage, ServerMessage } from '../shared/protocol.ts';
 import { stringify } from 'yaml';
 
-const PORT = 43937;
+const PORT = 23937;
 const HOST = `127.0.0.1:${PORT}`;
 const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 19_0 like Mac OS X)';
 const VERSION = 'a'.repeat(40);

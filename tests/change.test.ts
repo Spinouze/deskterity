@@ -107,10 +107,11 @@ async function begin(more: object = {}): Promise<Conversation> {
 }
 /** The AI answers, and its turn is over. */
 const answer = (brand: string, text: string): void => {
-  const { log } = hosts.get(brand) as Host;
+  const { log, changed } = hosts.get(brand) as Host;
   log.lead.model = MODELS[brand as keyof typeof MODELS][0] ?? null;
   log.finishText(text);
   log.endTurn(null);
+  changed();
 };
 const adjust = (conversation: Conversation, more: object): Promise<ServerMessage[]> => {
   const { id: conversationId, approvals, effort } = conversation;
@@ -472,9 +473,10 @@ describe('a quota that runs out', () => {
   const goOn = (conversation: Conversation, how: string): Promise<ServerMessage[]> =>
     say({ type: 'go-on', conversationId: conversation.id, how });
   const empty = (brand: string, until?: number): void => {
-    const { log } = hosts.get(brand) as Host;
+    const { log, changed } = hosts.get(brand) as Host;
     log.fallAsleep(until);
     log.endTurn('Limit');
+    changed();
   };
   const configure = (whenEmpty: string): Promise<ServerMessage[]> =>
     say({ type: 'configure', config: { ...suggestConfig(infosOf()), whenEmpty } });

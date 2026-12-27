@@ -307,9 +307,10 @@ describe('a conversation with one of them', () => {
   const write = ({ id }: Conversation, text: string): Promise<string | null> =>
     say({ type: 'send', conversationId: id, text });
   const answer = (who: string, text: string): void => {
-    const { log } = hosts.get(who) as Host;
+    const { log, changed } = hosts.get(who) as Host;
     log.finishText(text);
     log.endTurn(null);
+    changed();
   };
   const infoOf = (brand: 'claude' | 'codex'): ProviderInfo => providers[brand].info;
 

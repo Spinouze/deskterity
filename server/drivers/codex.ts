@@ -955,6 +955,7 @@ export function codexDriver(
         await readQuota();
         if (!isWanted()) {
           host.log.endTurn(null);
+          host.changed();
           return;
         }
         const ended = new Promise<void>((resolve) => {

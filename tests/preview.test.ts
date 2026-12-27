@@ -13,7 +13,7 @@ import { createWebServer } from '../server/web.ts';
 import type { Activity, Agent, ProviderInfo } from '../shared/protocol.ts';
 import { moodOf, progressOf, workOf } from '../web/model.ts';
 
-const PORT = 43921;
+const PORT = 23921;
 let folder: string;
 let project: string;
 let server: Server;

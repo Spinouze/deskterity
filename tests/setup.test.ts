@@ -23,7 +23,7 @@ import type { Conversation, Pending, ServerMessage } from '../shared/protocol.ts
 
 /** A program takes longer to start on a busy computer. */
 const PATIENT = { timeout: 20_000 };
-const PORT = 43919;
+const PORT = 23919;
 const ID = '5b0c4a52-6f0a-4b39-9d2f-0c8f2f7f1a11';
 let folder: string;
 let app: App;

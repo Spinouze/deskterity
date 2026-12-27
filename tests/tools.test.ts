@@ -20,7 +20,7 @@ import { Previews } from '../server/preview.ts';
 import { createWebServer } from '../server/web.ts';
 import { suggestConfig, type Tool } from '../shared/config.ts';
 
-const PORT = 43918;
+const PORT = 23918;
 const BASE = `http://127.0.0.1:${PORT}`;
 const SHOP: Tool = {
   command: process.execPath,

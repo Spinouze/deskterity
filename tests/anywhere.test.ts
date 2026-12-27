@@ -8,7 +8,7 @@ import { findHome } from '../server/addresses.ts';
 import { Anywhere } from '../server/anywhere.ts';
 import { Phones } from '../server/phones.ts';
 
-const PORT = 43947;
+const PORT = 23947;
 const SIGN_IN = { state: 'sign-in', url: 'https://login.tailscale.com/a/1b2c3' };
 const PLAIN = { state: 'ready', origin: 'http://100.101.2.3', account: 'me@example' };
 const SECURE = { ...PLAIN, origin: 'https://deskterity.tail1a2b.ts.net' };

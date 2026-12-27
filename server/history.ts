@@ -119,6 +119,8 @@ export class History {
   private readonly writing = new Map<string, Promise<void>>();
   /** The request that goes on, by conversation. */
   private readonly open = new Map<string, Request>();
+  /** How many things were asked for since the start. */
+  private asked = 0;
 
   constructor(folder: string) {
     this.folder = path.resolve(folder);
@@ -276,14 +278,19 @@ export class History {
     return { files, kept };
   }
 
-  /** Forgets the conversations that are gone, and the contents that nothing uses any more. */
-  async tidy(conversations: Set<string>): Promise<void> {
+  /**
+   * Forgets the conversations that are gone, and the contents that nothing uses any more. This may
+   * be long: each one is looked for at the last moment, as it may have just begun.
+   */
+  async tidy(isKept: (conversationId: string) => boolean): Promise<void> {
     await mkdir(this.objects, { recursive: true });
+    await Promise.allSettled(this.turns.values());
+    const { asked } = this;
     const used = new Set<string>();
     for (const name of await readdir(this.folder)) {
       const id = /^([0-9a-f-]{36})\.json$/.exec(name)?.[1];
       if (id === undefined) continue;
-      if (!conversations.has(id)) {
+      if (!isKept(id)) {
         await rm(path.join(this.folder, name), { force: true });
         continue;
       }
@@ -296,12 +303,19 @@ export class History {
         }
       }
     }
+    const leaving = new Set<string>();
     await each(await readdir(this.objects), async (name) => {
       if (used.has(name)) return;
-      const file = path.join(this.objects, name);
-      const { mtimeMs } = await stat(file);
-      if (Date.now() - mtimeMs > GRACE_MS) await rm(file, { force: true });
+      const { mtimeMs } = await stat(path.join(this.objects, name));
+      if (Date.now() - mtimeMs > GRACE_MS) leaving.add(name);
     });
+    // A request that came meanwhile may use them: they stay until the next time.
+    if (asked !== this.asked) return;
+    // The next request must read these files again, to keep what they hold.
+    for (const state of this.latest.values())
+      for (const entry of Object.values(state))
+        if (entry.hash !== undefined && leaving.has(entry.hash)) delete entry.hash;
+    await each([...leaving], (name) => rm(path.join(this.objects, name), { force: true }));
   }
 
   private get objects(): string {
@@ -309,6 +323,7 @@ export class History {
   }
 
   private next<Value>(conversationId: string, work: () => Promise<Value>): Promise<Value> {
+    this.asked += 1;
     const turn = (this.turns.get(conversationId) ?? Promise.resolve())
       .catch(() => undefined)
       .then(work);
@@ -325,10 +340,11 @@ export class History {
    * changed after this moment is taken as it was known before: an agent may already be at work.
    */
   private async look(folder: string, since = Infinity): Promise<State | null> {
+    // Before anything else: another conversation may look at this folder meanwhile.
+    const former = this.latest.get(folder) ?? {};
     const found: Found[] = [];
     const isRead = await this.walk(folder, '', found);
     if (!isRead) return null;
-    const former = this.latest.get(folder) ?? {};
     const state: State = {};
     let room = MAX_ALL;
     // The small ones first: they are what people write.

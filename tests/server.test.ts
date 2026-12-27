@@ -30,7 +30,7 @@ import { Vault } from '../server/vault.ts';
 import { createWebServer } from '../server/web.ts';
 import type { ServerMessage } from '../shared/protocol.ts';
 
-const PORT = 43917;
+const PORT = 23917;
 const HOST = `127.0.0.1:${PORT}`;
 const ID = '3f0c5c0e-8f0f-4a53-9a43-0a6b1b2c3d4e';
 let folder: string;
