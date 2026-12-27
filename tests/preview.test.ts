@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, symlink, utimes, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, realpath, rm, symlink, utimes, writeFile } from 'node:fs/promises';
 import { request, type Server } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
@@ -39,7 +39,8 @@ const get = (url: string, headers: Record<string, string>): Promise<Answer> =>
   });
 
 beforeAll(async () => {
-  folder = await mkdtemp(path.join(os.tmpdir(), 'deskterity-'));
+  // Its real name: the temporary folder may be given by a short one, or by a link.
+  folder = await realpath(await mkdtemp(path.join(os.tmpdir(), 'deskterity-')));
   project = path.join(folder, 'project');
   await mkdir(path.join(project, 'site'), { recursive: true });
   await mkdir(path.join(project, '.git'));

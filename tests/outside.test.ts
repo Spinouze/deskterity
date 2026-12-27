@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
@@ -82,6 +83,24 @@ describe('what would change the computer outside of the project', () => {
       `rm "${other}/a"`,
     ];
     expect(outside.filter((one) => !changesOutside(one, folder, 'bash'))).toEqual([]);
+    // Git Bash writes the places of Windows without their letter of drive.
+    const short = (place: string): string => place.replace('D:', '/d').replaceAll('\\', '/');
+    const [here, there] = [short(folder), short(other)];
+    const bash = [
+      `bash -c "echo a > ${there}/a"`,
+      `bash -c "cp ${here}/a ${there}/b"`,
+      `bash -c "rm '${there}/a'"`,
+      `echo \\" >${there}/a \\"`,
+      `bash -c "cd ${here} && rm -r ${here}-old/a"`,
+    ];
+    expect(bash.filter((one) => !changesOutside(one, folder, 'bash'))).toEqual([]);
+    const inside = [
+      `bash -c "cp ${here}/a ${here}/b"`,
+      `bash -c "cd ${here} && rm a"`,
+      `bash -c "rm -r dist > /dev/null 2>&1"`,
+      `cp -r ${here} dist`,
+    ];
+    expect(inside.filter((one) => changesOutside(one, folder, 'bash'))).toEqual([]);
     const windows = [
       `echo 'C:\\' > ${other}\\a.txt`,
       `"a\`" > b"; 'x' > ${other}\\a.txt`,
@@ -94,6 +113,7 @@ describe('what would change the computer outside of the project', () => {
     expect(isOutside(path.join(folder, 'a.txt'), folder)).toBe(false);
     expect(isOutside('a.txt', folder)).toBe(false);
     expect(isOutside(temp, folder)).toBe(false);
+    expect(isOutside(path.join(realpathSync.native(os.tmpdir()), 'a.txt'), folder)).toBe(false);
     expect(isOutside(path.join(other, 'a.txt'), folder)).toBe(true);
     expect(isOutside(`${folder}-old`, folder)).toBe(true);
     expect(isOutside(path.join(os.homedir(), '.claude', 'settings.json'), folder)).toBe(true);
@@ -104,7 +124,7 @@ describe('what would change the computer outside of the project', () => {
 
   it('is judged at once, even when it is made to be slow', () => {
     const begin = performance.now();
-    for (const piece of ['a ', '"', "'", '../', 'C:/', '> ', 'sed -', '-a='])
+    for (const piece of ['a ', '"', "'", '../', 'C:/', '> ', 'sed -', '-a=', ' /a', '/a/ '])
       changesOutside(`rm ${piece.repeat(10_000)}`, folder);
     expect(performance.now() - begin).toBeLessThan(1000);
   });

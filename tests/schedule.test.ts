@@ -2,6 +2,10 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+// A place where the clocks change. Set once: Windows does not come back to its own hour.
+vi.hoisted(() => (process.env.TZ = 'Europe/Paris'));
+
 import { App } from '../server/app.ts';
 import { Attachments } from '../server/attachments.ts';
 import type { Host } from '../server/driver.ts';
@@ -41,12 +45,10 @@ describe('the next time', () => {
   });
 
   it('keeps its hour when the clocks change', () => {
-    vi.stubEnv('TZ', 'Europe/Paris');
     const before = new Date(2026, 2, 28, 8).getTime();
     const next = nextOf(daily(8), before) ?? 0;
     expect(new Date(next).getHours()).toBe(8);
     expect(next - before).toBe(23 * HOUR);
-    vi.unstubAllEnvs();
   });
 });
 

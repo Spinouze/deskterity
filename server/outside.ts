@@ -1,3 +1,4 @@
+import { realpathSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import type { Shell } from './only-reads.ts';
@@ -27,10 +28,18 @@ export function keepNotes(home: string): void {
   for (const name of ['plans', 'projects']) others.add(path.join(home, name));
 }
 
+/** The temporary folder has a second name on some computers: a short one, or a link. */
+const TEMPORARY = [os.tmpdir()];
+try {
+  TEMPORARY.push(realpathSync.native(os.tmpdir()));
+} catch {
+  // It does not exist yet: it only has the name that was given.
+}
+
 /** The temporary folder of the computer, or the notes of this AI. */
 export function isItsOwn(file: string, brand: Noted): boolean {
   const own = [
-    os.tmpdir(),
+    ...TEMPORARY,
     ...NOTES[brand].map((name) => path.join(os.homedir(), name)),
     ...(brand === 'claude' ? others : []),
   ];
@@ -119,6 +128,15 @@ function unquoted(command: string, shell: Shell): string {
   return quote === '' ? kept.join('') : command;
 }
 
+/** A place without a letter of drive, after other words: `bash -c "rm /elsewhere/a"`. */
+const PLACES = /(?<=^|[\s"'`=<>(;|&])(?=(\/[\w.-][^"'\n;|<>&]{0,1000}))/g;
+
+/** Its name may have spaces, or end at the first one: it is outside when both are. */
+const namesOutside = (text: string, folder: string): boolean =>
+  [...text.matchAll(PLACES)].some(([, whole = '']) =>
+    [whole.trim(), whole.replace(/\s.*/, '')].every((place) => leaves(place, folder)),
+  );
+
 const MAX_LENGTH = 50_000;
 
 /** True when a command changes files and names a place outside of the project. */
@@ -128,5 +146,8 @@ export function changesOutside(command: string, folder: string, shell?: Shell): 
   const bare = shell === undefined ? command : unquoted(command, shell);
   if (!CHANGES.test(command) && !SENDS.test(bare) && !DOTNET.test(command)) return false;
   const words = command.matchAll(/"([^"]*)"|'([^']*)'|[^\s"';|&<>(),]+/g);
-  return [...words].some(([whole, double, single]) => leaves(double ?? single ?? whole, folder));
+  return (
+    [...words].some(([whole, double, single]) => leaves(double ?? single ?? whole, folder)) ||
+    namesOutside(bare, folder)
+  );
 }
