@@ -10,5 +10,11 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: '../dist', emptyOutDir: true },
   // Some tests start real programs: a busy computer takes its time.
-  test: { root: '.', include: ['tests/**/*.test.ts'], testTimeout: 30_000, hookTimeout: 30_000, maxConcurrency: 8 },
+  test: {
+    root: '.',
+    include: ['tests/**/*.test.ts'],
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
+    maxConcurrency: 8,
+  },
 });

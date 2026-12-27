@@ -39,7 +39,7 @@ describe('the title of a conversation, in ChatGPT', () => {
     driver?.close();
     driver = null;
     vi.unstubAllEnvs();
-    await vi.waitFor(() => rm(folder, { recursive: true, force: true }), { timeout: 5000 });
+    await vi.waitFor(() => rm(folder, { recursive: true, force: true }), { timeout: 15_000 });
   });
 
   const names = async (): Promise<unknown[]> => {

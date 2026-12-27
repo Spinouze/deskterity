@@ -194,14 +194,14 @@ describe.skipIf(program === null)('a conversation apart', () => {
     expect(await join(conversation)).toMatchObject({ problem: 'at-work' });
     end(conversation);
     await vi.waitFor(() => expect(conversation.apart?.waiting).toEqual({ files: 1, versions: 0 }), {
-      timeout: 5000,
+      timeout: 15_000,
     });
     expect(existsSync(path.join(project, 'button.txt'))).toBe(false);
     // A phone may do it too, and never throw the work away.
     expect(await join(conversation, true)).toMatchObject({ problem: null, into: 'main' });
     expect(await read(project, 'button.txt')).toBe('a button\n');
     await vi.waitFor(() => expect(conversation.apart?.waiting).toEqual({ files: 0, versions: 0 }), {
-      timeout: 5000,
+      timeout: 15_000,
     });
     // The conversation goes on in its copy, then in the project.
     expect(conversation.folder).not.toBe(project);
@@ -212,7 +212,7 @@ describe.skipIf(program === null)('a conversation apart', () => {
     expect(await told(leave)).toEqual([]);
     expect(conversation.folder).toBe(project);
     expect(conversation.apart).toBeUndefined();
-    await vi.waitFor(() => expect(existsSync(copy)).toBe(false), { timeout: 5000 });
+    await vi.waitFor(() => expect(existsSync(copy)).toBe(false), { timeout: 15_000 });
     sent = [];
     await say({ type: 'send', conversationId: conversation.id, text: 'Et ensuite ?' });
     expect(sent[0]).toContain(project);
@@ -246,9 +246,9 @@ describe.skipIf(program === null)('a conversation apart', () => {
     const { folder } = conversation;
     end(conversation);
     await say({ type: 'place', conversationId: conversation.id, isArchived: true });
-    await vi.waitFor(() => expect(conversation.apart).toBeUndefined(), { timeout: 5000 });
+    await vi.waitFor(() => expect(conversation.apart).toBeUndefined(), { timeout: 15_000 });
     expect(conversation.folder).toBe(project);
-    await vi.waitFor(() => expect(existsSync(folder)).toBe(false), { timeout: 5000 });
+    await vi.waitFor(() => expect(existsSync(folder)).toBe(false), { timeout: 15_000 });
   }, 20_000);
 
   it('finds its copy again after a new start, even when the folder is gone', async () => {

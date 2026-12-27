@@ -105,7 +105,7 @@ const create = (options: Partial<InstallerOptions> = {}) => {
   return { installer, tryOut, close, onMoved };
 };
 const waitFor = async (isTrue: () => boolean): Promise<void> => {
-  await vi.waitFor(() => expect(isTrue()).toBe(true), { timeout: 5000, interval: 5 });
+  await vi.waitFor(() => expect(isTrue()).toBe(true), { timeout: 15_000, interval: 5 });
 };
 const sizeOnDisk = async (): Promise<number> => {
   const parts = path.join(folder, 'downloads');

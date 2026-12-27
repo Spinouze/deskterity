@@ -257,7 +257,8 @@ describe('the files that a request changed', () => {
     return received;
   };
   const settled = async (isDone: () => boolean): Promise<void> => {
-    for (let tries = 0; tries < 100 && !isDone(); tries += 1)
+    // Up to 15 seconds: a slow disk that has other work takes several.
+    for (let tries = 0; tries < 750 && !isDone(); tries += 1)
       await new Promise((resolve) => setTimeout(resolve, 20));
     expect(isDone()).toBe(true);
   };
@@ -410,7 +411,7 @@ describe('a former message, said in another way', () => {
     const file = path.join(project, 'page.html');
     await writeFile(file, 'made');
     answer('gemini', 'Done.');
-    for (let tries = 0; tries < 100 && !messages[0]?.changes; tries += 1)
+    for (let tries = 0; tries < 750 && !messages[0]?.changes; tries += 1)
       await new Promise((resolve) => setTimeout(resolve, 20));
     await say({
       type: 'send',
