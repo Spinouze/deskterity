@@ -92,6 +92,7 @@ import { diskLetters, findFilms, type Films } from './films.ts';
 import { Launcher } from './launcher.ts';
 import { Makers, type Studio } from './makers.ts';
 import type { MediaStore } from './media.ts';
+import { briefOf, Pages, type Send } from './pages.ts';
 import { lookForPages, type Previews } from './preview.ts';
 import { isSameFolder, nameFrom, type Projects } from './projects.ts';
 import type { Phones } from './phones.ts';
@@ -162,27 +163,6 @@ const isForGit = (message: ClientMessage): message is GitMessage => message.type
 
 /** The providers that share the same local programs. */
 const OPEN = ['local', 'online'] as const;
-
-export interface Send {
-  (message: ServerMessage): void;
-  /** It still has much to receive: the next news can wait. */
-  isLate?: () => boolean;
-  /** It is on a phone: it may not ask for everything. */
-  isPhone?: boolean;
-}
-
-/** For the list of a page that shows another one: a long conversation is heavy. */
-export function briefOf(conversation: Conversation): Conversation {
-  const last = conversation.messages.at(-1);
-  return {
-    ...conversation,
-    isBrief: true,
-    messages: last
-      ? [{ id: last.id, from: last.from, model: last.model, at: last.at, text: '' }]
-      : [],
-    agents: conversation.agents.map((agent) => ({ ...agent, activities: [] })),
-  };
-}
 
 export interface AppOptions {
   /** The consoles of the person. */
@@ -260,8 +240,7 @@ export class App {
   private quotasAt = 0;
   /** Conversations of the other apps are being copied. */
   private isTaking = false;
-  /** The open pages, and the conversation that each one shows. */
-  private readonly pages = new Map<Send, string | null>();
+  private readonly pages = new Pages();
   private readonly refreshes = new Map<string, NodeJS.Timeout>();
   private readonly looks = new Map<string, string | null>();
   /** The pages that wait for the advice of an AI. */
@@ -412,13 +391,13 @@ export class App {
   }
 
   connect(send: Send): () => void {
-    this.pages.set(send, null);
+    this.pages.add(send);
     this.greet(send).catch((error: unknown) => {
       console.error('Deskterity:', error);
       send({ type: 'error', code: 'unknown' });
     });
     return () => {
-      this.pages.delete(send);
+      this.pages.remove(send);
       this.options.terminals?.forget(send);
       this.versions?.forget(send);
       this.advices.get(send)?.abort();
@@ -966,8 +945,7 @@ export class App {
         break;
       }
       case 'open':
-        if (this.pages.has(send)) this.pages.set(send, message.conversationId);
-        send({ type: 'conversation', conversation: session.log.conversation, created: false });
+        this.pages.open(send, session.log.conversation);
         this.noteSeen(session.log.conversation);
         void this.weigh(session.log.conversation);
         break;
@@ -1293,14 +1271,14 @@ export class App {
   private putAway(former: Session): void {
     const { id, scheduled, isPinned, messages } = former.log.conversation;
     const hasMore = messages.filter(({ from }) => from === 'user').length > 1;
-    const isShown = [...this.pages.values()].includes(id);
-    if (scheduled?.isSeen && !isPinned && !hasMore && !isShown) former.place({ isArchived: true });
+    if (scheduled?.isSeen && !isPinned && !hasMore && !this.pages.show(id))
+      former.place({ isArchived: true });
   }
 
   /** The person has the end of what left by itself before their eyes. */
   private noteSeen(conversation: Conversation): void {
     const { id, scheduled, agents } = conversation;
-    if (!scheduled || scheduled.isSeen || ![...this.pages.values()].includes(id)) return;
+    if (!scheduled || scheduled.isSeen || !this.pages.show(id)) return;
     if (agents.some(({ status }) => status === 'working' || status === 'waiting')) return;
     scheduled.isSeen = true;
     this.changed(conversation);
@@ -2325,24 +2303,16 @@ export class App {
 
   /** The page that asked for it opens it at once. */
   private show(conversation: Conversation, send: Send): void {
-    if (this.pages.has(send)) this.pages.set(send, conversation.id);
-    send({ type: 'conversation', conversation, created: true });
+    this.pages.open(send, conversation, true);
   }
 
   private tell(conversation: Conversation): void {
-    let brief: Conversation | undefined;
-    for (const [send, opened] of this.pages) {
-      if (opened !== conversation.id) {
-        brief ??= briefOf(conversation);
-        send({ type: 'conversation', conversation: brief, created: false });
-      } else if (send.isLate?.()) {
-        // Only the latest state counts: nothing piles up for a slow page.
-        this.later(this.refreshes, conversation.id, LATE_MS, () => this.tell(conversation));
-      } else send({ type: 'conversation', conversation, created: false });
-    }
+    this.pages.tell(conversation, () =>
+      this.later(this.refreshes, conversation.id, LATE_MS, () => this.tell(conversation)),
+    );
   }
 
   private broadcast(message: ServerMessage): void {
-    for (const send of this.pages.keys()) send(message);
+    this.pages.broadcast(message);
   }
 }

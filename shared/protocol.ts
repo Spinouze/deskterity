@@ -1365,6 +1365,18 @@ export type ErrorCode =
   | 'file-gone'
   | 'unknown';
 
+/** A list that the page has: its first parts are as before, and the rest follows them. */
+export interface Rest<Part> {
+  kept: number;
+  rest: Part[];
+}
+
+/** What changed in the conversation that a page shows. */
+export interface News extends Omit<Conversation, 'messages' | 'agents'> {
+  messages: Rest<ChatMessage>;
+  agents: (Omit<Agent, 'activities'> & { activities: Rest<Activity> })[];
+}
+
 export type ServerMessage =
   | {
       type: 'hello';
@@ -1397,6 +1409,7 @@ export type ServerMessage =
   | { type: 'startup'; isOn: boolean | null }
   | { type: 'phones'; phones: PhoneAccess }
   | { type: 'conversation'; conversation: Conversation; created: boolean }
+  | { type: 'news'; news: News }
   | { type: 'deleted'; conversationId: string }
   /** Null when what was before is no longer known. */
   | { type: 'changes'; conversationId: string; messageId: string; files: FileDiff[] | null }

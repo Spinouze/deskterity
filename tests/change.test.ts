@@ -2,7 +2,8 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { App, type Send } from '../server/app.ts';
+import { App } from '../server/app.ts';
+import type { Send } from '../server/pages.ts';
 import type { Host } from '../server/driver.ts';
 import { handover } from '../server/handover.ts';
 import { History } from '../server/history.ts';
@@ -457,7 +458,10 @@ describe('several pages', () => {
     expect(lastOf(two.got)).toBeUndefined();
     isLate = false;
     await pause(700);
-    expect(lastOf(two.got)?.messages.at(-1)?.text).toBe('Baked.');
+    // It only receives what it did not have.
+    const news = two.got.flatMap((one) => (one.type === 'news' ? [one.news] : []));
+    expect(news.at(-1)?.messages).toMatchObject({ kept: 1, rest: [{ text: 'Baked.' }] });
+    expect(lastOf(two.got)).toBeUndefined();
     for (const leave of close) leave();
   });
 });

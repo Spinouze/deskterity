@@ -10,7 +10,9 @@ import type {
   FilmsInstall,
   FolderListing,
   Found,
+  News,
   OldConversation,
+  Rest,
   Scheduled,
   Project,
   ProviderInfo,
@@ -149,6 +151,28 @@ function learn(known: Known | undefined, news: Conversation): Known {
   };
 }
 
+/** Adds what changed to what the page has. When they do not fit, it asks for all of it again. */
+function follow(known: Known, { messages, agents, ...rest }: News): Known {
+  if (known.isBrief || known.isStale) return known;
+  const doing = new Map(known.agents.map(({ id, activities }) => [id, activities]));
+  const isWhole =
+    messages.kept <= known.messages.length &&
+    agents.every(({ id, activities }) => activities.kept <= (doing.get(id)?.length ?? 0));
+  if (!isWhole) return { ...known, isStale: true };
+  const join = <Part>(before: Part[] | undefined, { kept, rest: after }: Rest<Part>): Part[] => [
+    ...(before?.slice(0, kept) ?? []),
+    ...after,
+  ];
+  return share(known, {
+    ...rest,
+    messages: join(known.messages, messages),
+    agents: agents.map((agent) => ({
+      ...agent,
+      activities: join(doing.get(agent.id), agent.activities),
+    })),
+  });
+}
+
 export function reduce(state: ServerState, message: ServerMessage): ServerState {
   switch (message.type) {
     case 'hello': {
@@ -210,6 +234,15 @@ export function reduce(state: ServerState, message: ServerMessage): ServerState 
           ? state.conversations.map((one) => (one === known ? next : one))
           : [...state.conversations, next],
         created: created ? conversation.id : state.created,
+      };
+    }
+    case 'news': {
+      const { news } = message;
+      return {
+        ...state,
+        conversations: state.conversations.map((one) =>
+          one.id === news.id ? follow(one, news) : one,
+        ),
       };
     }
     case 'deleted':
