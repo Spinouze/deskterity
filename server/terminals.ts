@@ -1,5 +1,6 @@
 import { execFile, fork, type ForkOptions } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
+import { chmod } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { promisify } from 'node:util';
@@ -143,13 +144,21 @@ export function surroundingsOf(env: NodeJS.ProcessEnv = process.env): Record<str
   return { ...kept, TERM: 'xterm-256color', COLORTERM: 'truecolor', TERM_PROGRAM: 'Deskterity' };
 }
 
+const partOfPty = (...names: string[]): string =>
+  path.join(path.dirname(load.resolve('node-pty/package.json')), ...names);
+
+/** Its part that starts the programs on a Mac comes without the right to be run. */
+async function loadPty(): Promise<typeof import('node-pty')> {
+  if (process.platform === 'darwin') {
+    const helper = partOfPty('prebuilds', `darwin-${process.arch}`, 'spawn-helper');
+    await chmod(helper, 0o755).catch(() => undefined);
+  }
+  return import('node-pty');
+}
+
 /** The programs that share the console of this one, itself included. */
 function countPrograms(pid: number): Promise<number | null> {
-  const helper = path.join(
-    path.dirname(load.resolve('node-pty/package.json')),
-    'lib',
-    'conpty_console_list_agent.js',
-  );
+  const helper = partOfPty('lib', 'conpty_console_list_agent.js');
   return new Promise((resolve) => {
     const child = fork(helper, [String(pid)], {
       silent: true,
@@ -219,7 +228,7 @@ export class Terminals {
 
   constructor({ onChange, start, shells }: Options = {}) {
     this.onChange = onChange ?? (() => undefined);
-    this.start = start ?? (() => import('node-pty'));
+    this.start = start ?? loadPty;
     this.shells = shells ?? [];
   }
 
