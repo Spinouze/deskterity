@@ -1,6 +1,7 @@
 <p align="center"><img src="web/logo.svg" width="80" alt=""></p>
 <h1 align="center">Deskterity</h1>
 <p align="center"><b>Watch your AI agents work.</b><br>Each one has its own desk, and its screen shows what it is really doing.</p>
+<p align="center"><a href="https://github.com/Spinouze/deskterity/actions/workflows/tests.yml"><img src="https://github.com/Spinouze/deskterity/actions/workflows/tests.yml/badge.svg?branch=main" alt="Tests"></a></p>
 
 ![Four agents at their desks: a lead, a coder, a designer working on a web page, and one running checks](docs/images/workshop.jpg)
 
