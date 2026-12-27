@@ -72,6 +72,44 @@ describe('what a command is for', () => {
     expect(explain('rm a.txt; strange-program')).toEqual({ purposes: ['delete'], isClear: false });
   });
 
+  it('sees what a harmless command starts', () => {
+    const isHidden = (command: string): boolean => {
+      const { purposes, isClear } = explain(command);
+      return isClear && !['delete', 'send', 'install'].includes(purposes[0] ?? '');
+    };
+    const tricky = [
+      'find . -type f | xargs rm -f',
+      'find . -name "*.js" | xargs -n 1 -I {} rm {}',
+      'ls | xargs strange',
+      'ls "$(rm -rf src .git)"',
+      'ls "$(strange)"',
+      'ls "`rm -rf src`"',
+      'ls `rm -rf src`',
+      'awk "BEGIN{system(1)}"',
+      `awk '{ print | "sh" }' a.txt`,
+      'git config --global core.sshCommand strange',
+      'git config --unset core.hooksPath',
+      'git -c core.pager=strange log',
+      'git --exec-path=. status',
+      'find . -fprint a.txt',
+    ];
+    expect(tricky.filter(isHidden)).toEqual([]);
+  });
+
+  it('still explains what is really harmless', () => {
+    const plain = [
+      'ls | xargs wc -l',
+      `awk '{ print $1 }' a.txt`,
+      'git config --get user.name',
+      'git config user.name',
+      'git -c user.name="Codex" commit -m "a"',
+      'git -C "D:/a b" log',
+      'echo "one`ntwo`nthree" | sort; ls',
+      'git switch -c new',
+    ];
+    expect(plain.filter((one) => !explain(one).isClear)).toEqual([]);
+  });
+
   it('does not trust a program between quotes', () => {
     expect(explain('ls; & "tools\\strange"').isClear).toBe(false);
     expect(explain('ls; "./strange" now').isClear).toBe(false);

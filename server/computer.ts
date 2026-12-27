@@ -60,6 +60,16 @@ export function findProgram(name: string, chosen?: string): string | null {
   return found ?? (isWindows ? findScript(name, folders) : null);
 }
 
+/**
+ * On another computer of the network. Only asking Windows whether it is there would already greet
+ * that computer, with the name and a proof of the password of the person.
+ */
+export function isFaraway(file: string, home: string): boolean {
+  const rootOf = (one: string): string => path.parse(one).root.toLowerCase();
+  const root = rootOf(path.resolve(home, file));
+  return /^[\\/]{2}/.test(root) && root !== rootOf(path.resolve(home));
+}
+
 export async function isFolder(folder: string): Promise<boolean> {
   if (!path.isAbsolute(folder)) return false;
   return stat(folder).then(

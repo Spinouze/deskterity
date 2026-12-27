@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import type { ClientMessage, Conversation, Preview, RunningApp } from '../shared/protocol.ts';
+import { framed, SANDBOX } from './framed.ts';
 import { useOnPhone } from './phone.ts';
 import { usePreferences } from './preferences.tsx';
-
-/** A page may run its own programs, but cannot leave its frame or open windows. */
-const SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-pointer-lock';
 
 export type Send = (message: ClientMessage) => void;
 
@@ -174,7 +172,7 @@ export function PageView({ preview }: { preview: Preview }) {
         <button className="button" onClick={() => setTurn(turn + 1)}>
           {t('reload')}
         </button>
-        <a className="button" href={address} target="_blank" rel="noreferrer">
+        <a className="button" href={framed(address)} target="_blank" rel="noreferrer">
           {t('openPage')}
         </a>
       </div>

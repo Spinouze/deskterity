@@ -43,7 +43,12 @@ export type Change = (document: Document) => void;
 export interface SetupDesk {
   describe(): Promise<object>;
   /** Shows the change to the person. Gives the reason when it cannot be made. */
-  approve(subject: string, change: Change, signal: AbortSignal): Promise<string | null>;
+  approve(
+    subject: string,
+    change: Change,
+    signal: AbortSignal,
+    about?: string,
+  ): Promise<string | null>;
   apply(change: Change): Promise<void>;
   /** Null when the person does not give them. */
   askKeys(
@@ -52,7 +57,8 @@ export interface SetupDesk {
     signal: AbortSignal,
   ): Promise<Record<string, string> | null>;
   addTool(name: string, tool: Tool): Promise<void>;
-  hasTool(name: string): boolean;
+  /** The address or the command of a tool. Null when there is none. */
+  targetOf(name: string): string | null;
   retry(name: string): void;
   /** Waits until the tool is connected, or not. */
   outcome(name: string): Promise<Omit<ToolInfo, 'loginUrl'> | null>;
@@ -334,8 +340,9 @@ export function createSetupServer(
     subject: string,
     edit: Change,
     signal: AbortSignal,
+    about?: string,
   ): Promise<string | null> => {
-    const problem = await desk.approve(subject, edit, signal);
+    const problem = await desk.approve(subject, edit, signal, about);
     if (problem === null) await desk.apply(edit);
     return problem;
   };
@@ -365,7 +372,8 @@ export function createSetupServer(
     async ({ name, ...given }, { signal }) => {
       const { success, data: tool, error } = toolSchema.safeParse(given);
       if (!success) return reply(z.prettifyError(error), true);
-      if (name === OWN_TOOL || desk.hasTool(name)) return reply('This name is already used.', true);
+      if (name === OWN_TOOL || desk.targetOf(name) !== null)
+        return reply('This name is already used.', true);
       const secrets = [...Object.entries(tool.env ?? {}), ...Object.entries(tool.headers ?? {})];
       // Such a reference could send the key of another tool to this one.
       if (secrets.some(([, value]) => value.includes('${'))) {
@@ -403,7 +411,8 @@ export function createSetupServer(
       inputSchema: { name: z.string(), action: z.enum(['on', 'off', 'retry', 'remove']) },
     },
     async ({ name, action }, { signal }) => {
-      if (!desk.hasTool(name)) return reply('This tool does not exist.', true);
+      const target = desk.targetOf(name);
+      if (target === null) return reply('This tool does not exist.', true);
       if (action === 'retry') {
         desk.retry(name);
         return report(desk, name);
@@ -415,6 +424,7 @@ export function createSetupServer(
           else document.setIn(['tools', name, 'enabled'], action === 'on');
         },
         signal,
+        target,
       );
       if (problem !== null) return reply(problem, true);
       return action === 'on' ? report(desk, name) : reply('Done.');

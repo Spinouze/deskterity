@@ -225,12 +225,20 @@ export type Pending =
       isReading?: true;
       /** The file is already there: it will be lost. */
       replaces?: true;
+      /** The programs of the project start for the first time: the next ones will not be asked. */
+      isFirst?: true;
       canRemember: boolean;
     };
 
 /** What an AI may judge by itself: never money, nor the settings of Deskterity. */
 export const canJudge = ({ kind, price }: Extract<Pending, { type: 'permission' }>): boolean =>
   price === undefined && kind !== 'setup';
+
+/** The settings, the tools and the keys only change in front of the computer. */
+export const isForComputer = (pending: Pending): boolean =>
+  pending.type === 'permission'
+    ? pending.kind === 'setup'
+    : pending.type === 'question' && pending.items.some(({ isSecret }) => isSecret === true);
 
 export const PROVIDER_IDS = ['claude', 'codex', 'gemini', 'local', 'online'] as const;
 export type ProviderId = (typeof PROVIDER_IDS)[number];
@@ -583,6 +591,8 @@ export interface Conversation {
   isAuto?: true;
   /** Only what the list needs: the page asks for the rest when the person opens it. */
   isBrief?: true;
+  /** The person let the programs of the project start: they may do all that the person can. */
+  isTrusted?: true;
   /** It stays at the top of its project. */
   isPinned?: true;
   /** Put away: it is no longer in the list, but nothing is lost. */

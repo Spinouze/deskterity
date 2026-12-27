@@ -207,6 +207,16 @@ describe('tools', () => {
     expect(await post({})).toBe(403);
     expect(await post({ Authorization: 'Bearer wrong' })).toBe(403);
     expect(await post({ ...headers, Origin: 'https://evil.example' })).toBe(403);
+    // The key of a tool, or of another conversation, does not open the one of Deskterity.
+    const own = hub.ownEndpoint('c');
+    const keyOf = (one: Record<string, string> = {}): string => one.Authorization ?? '';
+    const knock = async (key: string, owner: string): Promise<number> => {
+      const wanted = { Authorization: key, 'deskterity-conversation': owner };
+      return (await fetch(own.url, { method: 'POST', body: '{}', headers: wanted })).status;
+    };
+    expect(await knock(keyOf(own.headers), 'c')).not.toBe(403);
+    expect(await knock(keyOf(own.headers), 'd')).toBe(403);
+    expect(await knock(keyOf(headers), 'c')).toBe(403);
   });
 
   it('says why a tool does not start', async () => {

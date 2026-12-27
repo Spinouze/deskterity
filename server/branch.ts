@@ -74,6 +74,7 @@ export function copyUntil(
   delete copy.wakes;
   delete copy.isCut;
   delete copy.app;
+  delete copy.isTrusted;
   delete copy.origin;
   delete copy.scheduled;
   return copy;

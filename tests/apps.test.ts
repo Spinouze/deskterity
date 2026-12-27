@@ -200,7 +200,7 @@ describe('Starting an app', () => {
     decision = 'always';
     expect(await launch('npm run dev', 'web')).toMatchObject({ status: 'done' });
     expect(desk.askPermission).toHaveBeenCalledWith(
-      { kind: 'run', isApp: true, title: 'cd web && npm run dev', lines: [] },
+      { kind: 'run', isApp: true, title: 'cd web && npm run dev', lines: [], usual: 'runs' },
       true,
       nobody,
     );
@@ -232,8 +232,8 @@ describe('Starting an app', () => {
   });
 
   it.each<[Approvals, string, number]>([
-    // The project itself starts freely. Anything else is seen first.
-    ['auto', 'npm run dev', 0],
+    // The desk knows whether the project may start freely. Anything else is always seen.
+    ['auto', 'npm run dev', 2],
     ['auto', 'npm run dev && rm -rf /', 2],
     ['edits', 'npm run dev', 2],
     ['all', 'anything', 0],
@@ -242,6 +242,8 @@ describe('Starting an app', () => {
     await launch(command);
     await launch(command);
     expect(desk.askPermission).toHaveBeenCalledTimes(times);
+    for (const [description] of vi.mocked(desk.askPermission).mock.calls)
+      expect(description.usual).toBe(command === 'npm run dev' ? 'runs' : undefined);
     expect(apps.start).toHaveBeenCalledTimes(2);
   });
 
@@ -253,7 +255,7 @@ describe('Starting an app', () => {
       'npx vite',
       'node --watch server/index.js',
       'python manage.py runserver',
-      'python -m http.server 8000',
+      'python -m http.server 8000 --bind 127.0.0.1',
       'streamlit run app.py',
     ];
     const others = [

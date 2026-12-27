@@ -2,7 +2,7 @@ import { OWN_TOOL } from '../shared/config.ts';
 import path from 'node:path';
 import type { ActivityKind, Line, Role } from '../shared/protocol.ts';
 import { onlyReads, type Shell } from './only-reads.ts';
-import { isUsualWork } from './usual.ts';
+import { usualOf, type Usual } from './usual.ts';
 
 interface Limits {
   lines: number;
@@ -24,13 +24,13 @@ export interface Description {
   isApp?: true;
   /** Deskterity checked it: the command only looks at the project. */
   isReading?: true;
-  /** Ordinary work on the project: no question while the agents may work freely. */
-  isUsual?: true;
+  /** Ordinary work on the project: hardly a question while the agents may work freely. */
+  usual?: Usual;
   /** The file is already there: it will be lost. */
   replaces?: true;
 }
 
-export type Look = Pick<Description, 'isReading' | 'isUsual'>;
+export type Look = Pick<Description, 'isReading' | 'usual'>;
 
 type Input = Record<string, unknown>;
 
@@ -117,10 +117,13 @@ function todoLines(input: Input): Line[] {
 }
 
 /** Marks a command that only looks at the project, or that is ordinary work on it. */
-export const lookOf = (command: string, shell: Shell, folder: string): Look => ({
-  ...(onlyReads(command, shell, folder) ? { isReading: true } : {}),
-  ...(isUsualWork(command) ? { isUsual: true } : {}),
-});
+export function lookOf(command: string, shell: Shell, folder: string): Look {
+  const usual = usualOf(command);
+  return {
+    ...(onlyReads(command, shell, folder) ? { isReading: true } : {}),
+    ...(usual === null ? {} : { usual }),
+  };
+}
 
 /** The lead calls a teammate: shows for whom, and the words. */
 export function describeTeamwork(server: string, tool: string, input: unknown): Description | null {

@@ -174,9 +174,10 @@ The role names are `plan`, `code`, `design`, `write`, `image`, `video`, `sound`,
 - Codex, Antigravity and local AIs run commands in a system sandbox that can only write inside the project. Claude Code checks each risky command by itself. When an AI is unsure, it avoids the command or asks you.
 - When Claude Code wants to change something outside the project, Deskterity always asks you. It recognizes the usual commands, but not a program that hides what it does.
 - Antigravity may add a new file elsewhere, but asks before it changes or deletes one.
-- Deskterity answers for you when a command only looks at the project, or is ordinary work such as running its tests or saving the work in Git. It does so only when it knows every word of the command. Publishing the work, deleting more than one named file and installing new packages are never on that list.
+- Deskterity answers for you when a command only looks at the project, or is ordinary work such as saving it in Git. It does so only when it knows every word of the command. Publishing the work, deleting more than one named file and installing new packages are never on that list.
+- **The project's own programs are asked once per conversation**: starting the app, running the tests, installing what the project lists. Outside the sandbox, such a program can do anything you can do, and an agent may have just written it. After you allow the first one, the usual commands start without a question. A request that you schedule remembers your answer from one run to the next.
 
-**Tired of answering?** Choose **Stop asking me** in any request. From then on, the whole team works freely without being interrupted. Payments and changes to the settings still need your approval.
+**Tired of answering?** Choose **Stop asking me** in any request. From then on, the whole team works freely without being interrupted, the project's programs included. Payments and changes to the settings still need your approval.
 
 ### AIs on your computer
 
@@ -189,7 +190,7 @@ Deskterity finds [Ollama](https://ollama.com/download) and LM Studio by itself: 
 - **Very large models** (DeepSeek V4, Kimi K3, GLM 5…) do not fit on a personal computer. You can add them one by one. They run online at Ollama, with your Ollama account, and may cost money. They are listed separately, and Deskterity never picks one by itself.
 - **Memory:** Ollama gives models little memory by default. Deskterity creates a copy named `deskterity-…` with more. It shares the model's files, and is removed after you remove the model.
 - **Other servers:** any server that supports OpenAI's Responses API works with `DESKTERITY_LOCAL_URL`.
-- **Permissions:** in "Work freely", a local AI asks you about anything beyond the project folder.
+- **Permissions:** in "Work freely", a local AI stays in the project folder, and asks before anything else. See [Permissions](#permissions).
 - **Limits:** a local AI cannot look at images yet. It can only have them made.
 
 The model stays on your computer, but the commands and tools you allow may still use the internet.
@@ -282,11 +283,11 @@ For Claude, the percentage is based on 400,000 tokens, the size that Claude Code
 **Web pages.** When an agent makes a web page, it appears on that agent's screen and updates as the work goes on. Click the desk to enlarge it and try it out.
 
 - Each project has its own secret local address. A page cannot reach Deskterity, another project, or hidden files such as `.env`.
-- These pages have no internet access by default. If a page needs it, a button lets you allow it until you leave the page. The page could then send out what it reads in the project folder.
+- These pages have no internet access by default. If a page needs it, a button lets you allow it until you leave the page. The page could then send out what it reads in the project folder. **Open apart** shows it in a tab of its own, with the same protection.
 
 **Apps with their own server** (Vite, Next, React, Vue, Flask, Node…) run on the screen of the agent that started them. You can use the app while the agent works on it.
 
-- The agent asks before it starts an app, as for any command. With "Work freely", a project's usual commands (`npm run dev`, `python app.py`…) start without a question.
+- The agent asks before it starts an app, as for any command. With "Work freely", a project's usual commands (`npm run dev`, `python app.py`…) only need your approval once per conversation. A command that would open the project to other devices on your network is always asked.
 - Changes appear by themselves if the app supports it, as most development servers do. Otherwise, Deskterity reloads the page after each change.
 - **Stop** ends the app and everything it started. **Start again** brings it back, even after Deskterity was closed. If the app fails, one click asks the agent to repair it.
 - Each conversation can run one app, with three at most at the same time. They stop when Deskterity stops.
@@ -477,13 +478,15 @@ To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 - By default, agents work freely inside the project folder, and not outside it. "Always allow" lasts for one conversation. See [Permissions](#permissions).
 - Claude Code settings found in a project folder are not loaded, so a folder cannot give itself permissions. Its `AGENTS.md` or `CLAUDE.md` is passed on as advice, never as a permission.
 - A terminal can do everything you can. It only opens on the computer, in the folder of a project on the list.
+- A web page shown without internet access cannot use the ordinary ways to send data. This is not a wall against a page written to get around it: browsers offer no way to block video call connections (WebRTC). Do not open the pages of someone you do not trust in a folder that holds secrets.
+- Text written by an agent or a tool can never make Deskterity contact another computer of your network, not even to check that a file exists.
 - Looking at a project's versions never starts a program chosen by that project. Saving and sending run its Git hooks, as Git does everywhere. A `git.exe` file inside a project is never started.
 
 **Phone access**
 
 - It is off until you turn it on, and uses a separate port (5317).
 - A code works once, for ten minutes. Each phone then has its own secret, and Deskterity only keeps a fingerprint of it.
-- A phone can only send the messages listed in `server/rights.ts`. It cannot extend its own permissions, read keys or settings, or see a terminal.
+- A phone can only send the messages listed in `server/rights.ts`. It cannot extend its own permissions, read keys or settings, or see a terminal. When an AI asks to change the settings or needs a key, only the computer can accept.
 - **At home,** devices on the same network can reach that port, and the connection between the phone and the computer is not encrypted. Only use it on a Wi-Fi network you trust.
 - **Anywhere,** nothing listens on your local network and nothing is public on the internet. A small program, written in Go, joins your private Tailscale network, which is encrypted end to end. It only leads to the phone access.
   - It rejects every device that you did not sign in yourself: other people on a shared account, devices shared with you, and servers.

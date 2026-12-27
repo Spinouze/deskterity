@@ -22,7 +22,7 @@ import {
   type ServerNotification,
   type Tool as McpTool,
 } from '@modelcontextprotocol/sdk/types.js';
-import { randomBytes } from 'node:crypto';
+import { createHmac, randomBytes } from 'node:crypto';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { setTimeout } from 'node:timers/promises';
 import { isDeepStrictEqual } from 'node:util';
@@ -284,8 +284,8 @@ const WAIT_MS = 90_000;
 
 /** Connects the tools of the configuration, and lends them to the AIs. */
 export class ToolHub {
-  /** Only the AIs started by this launch know it. */
-  private readonly key = randomBytes(32).toString('base64url');
+  /** Nobody outside knows it: each desk receives its own key, that opens nothing else. */
+  private readonly secret = randomBytes(32);
   private readonly connections = new Map<string, Connection>();
   private readonly vault: Vault;
   private readonly media: MediaStore;
@@ -300,6 +300,10 @@ export class ToolHub {
     this.base = `http://127.0.0.1:${port}`;
   }
 
+  private headerFor(desk: string): string {
+    return `Bearer ${createHmac('sha256', this.secret).update(desk).digest('base64url')}`;
+  }
+
   get infos(): ToolInfo[] {
     return [...this.connections.values()].map(({ info }) => info);
   }
@@ -309,7 +313,7 @@ export class ToolHub {
     return {
       name: OWN_TOOL,
       url: `${this.base}/mcp/${OWN_TOOL}`,
-      headers: { Authorization: `Bearer ${this.key}`, [CONVERSATION]: owner },
+      headers: { Authorization: this.headerFor(`own/${owner}`), [CONVERSATION]: owner },
       asksItself: true,
       size: 1,
     };
@@ -317,7 +321,7 @@ export class ToolHub {
 
   /** The tools that are ready, and the one of Deskterity itself. */
   endpointsFor(conversationId: string): Endpoint[] {
-    const headers = { Authorization: `Bearer ${this.key}` };
+    const headers = { Authorization: this.headerFor('tools') };
     const ready = [...this.connections.values()].filter(({ status }) => status === 'ready');
     return [
       this.ownEndpoint(conversationId),
@@ -376,14 +380,16 @@ export class ToolHub {
   }
 
   async handle(name: string, request: IncomingMessage, response: ServerResponse): Promise<void> {
+    const owner = String(request.headers[CONVERSATION] ?? '');
+    const wanted = this.headerFor(name === OWN_TOOL ? `own/${owner}` : 'tools');
     // Web pages always send their origin, and AIs never do.
     const isAllowed =
       request.headers.origin === undefined &&
-      isSameSecret(request.headers.authorization ?? '', `Bearer ${this.key}`);
+      isSameSecret(request.headers.authorization ?? '', wanted);
     if (!isAllowed) return void response.writeHead(403).end();
     if (request.method !== 'POST') return void response.writeHead(405).end();
     if (name === OWN_TOOL) {
-      const setup = this.createSetup(String(request.headers[CONVERSATION] ?? ''));
+      const setup = this.createSetup(owner);
       return setup ? serveOnce(setup, request, response) : void response.writeHead(404).end();
     }
     const connection = this.connections.get(name);

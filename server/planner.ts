@@ -154,6 +154,8 @@ export class Planner {
     let made: Conversation | null = null;
     const problem = await create(this.choose(one.request), (conversation) => {
       conversation.scheduled = { id: one.id };
+      // Nobody is there to answer: what was accepted the last time still is.
+      if (former?.log.conversation.isTrusted) conversation.isTrusted = true;
       made = conversation;
     }).catch((error: unknown) => {
       console.error('Deskterity:', error);

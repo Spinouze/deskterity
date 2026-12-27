@@ -1,8 +1,8 @@
 import { realpath } from 'node:fs/promises';
 import path from 'node:path';
 import { setTimeout } from 'node:timers/promises';
-import type { Activity, Approvals, Conversation, RunningApp } from '../shared/protocol.ts';
-import { isFolder } from './computer.ts';
+import type { Activity, Conversation, RunningApp } from '../shared/protocol.ts';
+import { isFaraway, isFolder } from './computer.ts';
 import type { Description } from './describe.ts';
 import type { Decision } from './driver.ts';
 import type { Made } from './makers.ts';
@@ -36,16 +36,12 @@ export interface LaunchDesk {
   ) => Promise<Decision>;
 }
 
-/** Working freely includes showing what was made: starting the project as usual is not asked. */
-const isFree = (approvals: Approvals, command: string): boolean =>
-  approvals === 'all' || (approvals === 'auto' && isUsualStart(command));
-
 const failed = (text: string): Made => ({ status: 'failed', text });
 
 /** The folder, when it is one of the project. */
 async function folderOf(project: string, inside: string): Promise<string | null> {
   const folder = path.resolve(project, inside);
-  if (!(await isFolder(folder))) return null;
+  if (isFaraway(folder, project) || !(await isFolder(folder))) return null;
   const from = path.relative(await realpath(project), await realpath(folder));
   return from.startsWith('..') || path.isAbsolute(from) ? null : folder;
 }
@@ -95,9 +91,10 @@ export class Launcher {
     const place = path.relative(project, folder).split(path.sep).join('/');
     const title = place === '' ? command : `cd ${place} && ${command}`;
 
-    if (!isFree(approvals, command) && !this.accepted.get(id)?.has(title)) {
+    if (approvals !== 'all' && !this.accepted.get(id)?.has(title)) {
+      const usual = isUsualStart(command) ? { usual: 'runs' as const } : {};
       const decision = await desk.askPermission(
-        { kind: 'run', isApp: true, title, lines: [] },
+        { kind: 'run', isApp: true, title, lines: [], ...usual },
         true,
         signal,
       );

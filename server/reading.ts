@@ -1,6 +1,7 @@
 import { realpath } from 'node:fs/promises';
 import { isIP } from 'node:net';
 import path from 'node:path';
+import { isFaraway } from './computer.ts';
 import type { Approvals } from '../shared/protocol.ts';
 import { isPublicAddress } from './media.ts';
 
@@ -24,7 +25,7 @@ export async function readsProject(command: string, cwd: string, folder: string)
   if (quoted === undefined || path.relative(folder, cwd) !== '') return false;
   const name = quoted.replaceAll("''", "'");
   // "Env:" and the like are not files for PowerShell.
-  if (name.replace(/^[a-z]:[\\/]/i, '').includes(':')) return false;
+  if (name.replace(/^[a-z]:[\\/]/i, '').includes(':') || isFaraway(name, folder)) return false;
   try {
     // Real paths, because a link inside the project may lead out of it.
     const [root, file] = await Promise.all([realpath(folder), realpath(path.resolve(cwd, name))]);
@@ -37,6 +38,9 @@ export async function readsProject(command: string, cwd: string, folder: string)
 
 /** Names that only mean something at home or at work. */
 const HOME_NAME = /(?:^|\.)(?:localhost|local|lan|home|internal|intranet|corp|test|arpa)$/i;
+/** Public names that lead to an address written in them, which may be one of this network. */
+const HIDES_ADDRESS =
+  /(?:^|[.-])(?:\d{1,3}[.-]){3}\d{1,3}(?:[.-]|$)|(?:^|\.)(?:(?:nip|sslip|xip)\.io|(?:localtest|lvh|vcap|traefik)\.me|lacolhost\.com)$/i;
 /** Longer ones could carry what an agent read elsewhere. */
 const MAX_ADDRESS = 1000;
 const MAX_QUERY = 300;
@@ -50,7 +54,8 @@ export function isPublicPage(address: unknown): boolean {
   const host = hostname.replace(/^\[|\]$/g, '').replace(/\.$/, '');
   const isPlain = port === '' && username === '' && password === '' && search.length <= MAX_QUERY;
   if (!/^https?:$/.test(protocol) || !isPlain) return false;
-  return isIP(host) === 0 ? host.includes('.') && !HOME_NAME.test(host) : isPublicAddress(host);
+  if (isIP(host) !== 0) return isPublicAddress(host);
+  return host.includes('.') && !HOME_NAME.test(host) && !HIDES_ADDRESS.test(host);
 }
 
 /** The closest folder that exists already: a new file may need new folders. */
@@ -76,6 +81,7 @@ export const mayWrite = async (
 
 /** True when these files are ordinary ones of the project. */
 export async function writesProject(files: string[], folder: string): Promise<boolean> {
+  if (files.some((name) => isFaraway(name, folder))) return false;
   try {
     const root = await realpath(folder);
     const isOrdinary = (inside: string): boolean =>

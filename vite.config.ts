@@ -8,7 +8,11 @@ export default defineConfig({
   define: { __VERSION__: JSON.stringify(version) },
   root: 'web',
   plugins: [react()],
-  build: { outDir: '../dist', emptyOutDir: true },
+  build: {
+    outDir: '../dist',
+    emptyOutDir: true,
+    rolldownOptions: { input: ['web/index.html', 'web/page.html'] },
+  },
   // Some tests start real programs: a busy computer takes its time.
   test: {
     root: '.',

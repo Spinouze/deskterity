@@ -43,6 +43,9 @@ describe('isPublicPage', () => {
       'http://2130706433/',
       'http://[::1]/',
       'https://box.local/x',
+      'http://192.168.1.1.nip.io/',
+      'http://192-168-1-1.sslip.io/',
+      'http://router.localtest.me/',
       'https://box.local./x',
       'https://wiki.corp/x',
       'https://nas/x',
@@ -295,7 +298,8 @@ describe('a command that only looks at the project', () => {
       lines: [],
     });
     expect(conversation.pending).toEqual([]);
-    // Ordinary work on it neither.
+    // Ordinary work on it neither, once the person let its programs start.
+    conversation.isTrusted = true;
     expect(await ask({ CommandLine: 'npm test' })).toEqual(yes);
     void ask({ CommandLine: 'git push' });
     void ask({ CommandLine: looking, Cwd: windows ? 'C:\\Users' : '/etc' });

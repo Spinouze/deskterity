@@ -61,7 +61,7 @@ const NEUTRAL = [
   /^(cd|chdir|set-location|sl|pushd|popd|push-location|pop-location|echo|printf|write-output)$/,
   /^(write-host|select-object|select|where-object|where|\?|foreach-object|%|sort-object|sort)$/,
   /^(measure-object|measure|format-\w+|ft|fl|group-object|group|out-string|out-null|out-host)$/,
-  /^(convertto-\w+|convertfrom-\w+|join-path|split-path|get-date|date|uniq|cut|tr|xargs|jq)$/,
+  /^(convertto-\w+|convertfrom-\w+|join-path|split-path|get-date|date|uniq|cut|tr|jq)$/,
   /^(sleep|start-sleep|set|export|exit|return|true|false|clear|cls|if|else|elseif|foreach)$/,
   /^(for|while|do|then|fi|done|try|catch|finally|param|in|break|continue|\[|test|wait)$/,
 ];
@@ -73,7 +73,7 @@ const GIT: [RegExp, Purpose][] = [
   [/^(add|commit|tag|stash|init)$/, 'save'],
   [/^restore$/, 'discard'],
   [/^(checkout|switch|merge|rebase|revert|reset|cherry-pick|worktree)$/, 'branch'],
-  [/^(log|show|diff|status|blame|branch|remote|rev-parse|describe|shortlog|config)$/, 'history'],
+  [/^(log|show|diff|status|blame|branch|remote|rev-parse|describe|shortlog)$/, 'history'],
   [/^(ls-files|grep|cat-file|ls-tree)$/, 'look'],
 ];
 
@@ -110,11 +110,30 @@ function losesWork(action: string, rest: string[], words: string[]): boolean {
   }
 }
 
+/** A setting of Git can name a program: only the name of the person is known to be harmless. */
+const OWN_NAME = /^user\.(name|email)\b/;
+
+function ofGitConfig(rest: string[], words: string[]): Purpose | null {
+  const changes = words.some((word) => /^(-e|--(unset\S*|edit|add|replace-all|re\S+))$/.test(word));
+  if (rest.length <= 1 && !changes) return 'history';
+  return OWN_NAME.test(rest[0] ?? '') ? 'save' : null;
+}
+
 function ofGit(words: string[]): Purpose | null {
   if (words.includes('--version')) return 'version';
+  const start = words.findIndex(
+    (word, at) => /^\w/.test(word) && !/^-[Cc]$/.test(words[at - 1] ?? ''),
+  );
+  const before = words.slice(0, start === -1 ? words.length : start);
+  const isOdd = before.some(
+    (word, at) =>
+      /^--(config-env|exec-path)/.test(word) || (before[at - 1] === '-c' && !OWN_NAME.test(word)),
+  );
+  if (isOdd) return null;
   const [action = '', ...rest] = words.filter(
     (word, index) => !word.startsWith('-') && !/^-[Cc]$/.test(words[index - 1] ?? ''),
   );
+  if (action === 'config') return ofGitConfig(rest, words);
   if (losesWork(action, rest, words)) return 'discard';
   if (action === 'restore') return 'save';
   if (action === 'branch' && rest.length > 0) return 'branch';
@@ -150,7 +169,7 @@ function ofOptions(program: string, words: string[]): Purpose | null {
     if (/^-m pip /.test(all)) return 'install';
   }
   if (program === 'node' && /^--(test|check)\b/.test(all)) return 'test';
-  if (program === 'find' && /-(delete|exec)/.test(all)) return 'delete';
+  if (program === 'find' && /-(delete|exec|ok|fprint|fls)/.test(all)) return 'delete';
   if (program === 'find' && /-i?name/.test(all)) return 'search';
   if (program === 'sed' || program === 'prettier')
     return /(^| )(-i|-w|--write|--in-place)/.test(all) ? 'write' : 'look';
@@ -171,6 +190,10 @@ function ofWords([first = '', ...words]: string[]): Purpose | 'nothing' | null {
     // It may download the program that it starts.
     return known === null ? 'program' : known;
   }
+  if (program === 'xargs') {
+    const from = words.findIndex((word) => !/^(-.*|\d+|\{\}|%)$/.test(word));
+    return from === -1 ? 'nothing' : ofWords(words.slice(from));
+  }
   if (/^(-v|--version|-version)$/i.test(words[0] ?? '') && words.length === 1) return 'version';
   if (program === '' || /^([$[(@\d-]|\.\w)/.test(first) || NEUTRAL.some((one) => one.test(program)))
     return 'nothing';
@@ -183,6 +206,14 @@ function ofWords([first = '', ...words]: string[]): Purpose | 'nothing' | null {
 
 const PROGRAM_PATH = /^["'][^"']*\.(exe|cmd|bat)["']$/i;
 
+/** A shell starts what is written in `$(…)` or between backquotes, even inside double quotes. */
+function commandsIn(text: string): string[] {
+  if (!text.startsWith('"')) return [];
+  // In PowerShell, "`n" is only a line break.
+  const found = text.matchAll(/\$\(([^)]*)\)?|`(?![0abefnrtv]\w*`)(\w[^`]+)`/g);
+  return [...found].map(([, inner, old]) => inner ?? old ?? '');
+}
+
 /** The words between quotes are not commands. */
 const mask = (command: string): string =>
   command
@@ -190,8 +221,11 @@ const mask = (command: string): string =>
     .replace(/<<-?\s*'?"?(\w+)'?"?[\s\S]*?\n\s*\1/g, '')
     .replace(/'[^'\n]*'|"(?:[^"\\`\n]|[\\`].)*"/g, (text) =>
       // A program with spaces in its path is still a program.
-      PROGRAM_PATH.test(text) ? text.slice(1, -1).replaceAll(' ', '') : 'text',
+      PROGRAM_PATH.test(text)
+        ? text.slice(1, -1).replaceAll(' ', '')
+        : ['text', ...commandsIn(text)].join(';'),
     )
+    .replace(/`(\w[^`\n]+)`/g, ';$1;')
     .replace(/(^|\s)#.*$/gm, '$1');
 
 /** Puts what it says in a file. What is thrown away is not a file. */
@@ -233,6 +267,9 @@ function read(command: string): Explanation {
     if (purpose !== null && purpose !== 'nothing') found.add(purpose);
   }
   if (WRITES.test(text)) found.add('write');
+  // The script of "awk" is between quotes, and may start programs or write.
+  if (/\bawk\b/.test(text) && /system\s*\(|getline|\|\s*\\?"|>\s*\\?"/.test(command))
+    isClear = false;
   const purposes = PURPOSES.filter((one) => found.has(one));
   const [first] = purposes;
   // "Looks at the files" must not hide a program that nobody knows.

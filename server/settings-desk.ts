@@ -1,7 +1,7 @@
 import type { Document } from 'yaml';
 import { FOLDER, OWN_TOOL, type Config, type Tool } from '../shared/config.ts';
 import type { ConfigState, ErrorCode, ToolInfo } from '../shared/protocol.ts';
-import { diffTexts } from './describe.ts';
+import { diffTexts, FULL, toLines } from './describe.ts';
 import { findFilms, type Films } from './films.ts';
 import { isGoogleKey } from './google.ts';
 import type { Pages, Send } from './pages.ts';
@@ -172,11 +172,13 @@ export class SettingsDesk {
             .flatMap(({ id, models }) => models.map((model) => `${id}/${model.id}`)),
         };
       },
-      approve: async (subject, change, signal) => {
+      approve: async (subject, change, signal, about = '') => {
         const { before, after } = await settings.preview(change);
         if (after.config === null) return after.problem ?? 'Deskterity is not set up yet.';
-        const lines = diffTexts(before, after.yaml);
-        if (lines.length === 0) return 'Nothing would change.';
+        // What is accepted here acts with the rights of the person: nothing of it is cut.
+        const changed = diffTexts(before, after.yaml, FULL);
+        if (changed.length === 0) return 'Nothing would change.';
+        const lines = [...toLines(about, ' ', FULL), ...changed];
         const description = { kind: 'setup' as const, title: subject, lines };
         const decision = await session.askPermission(lead.id, description, false, signal);
         return decision === 'once' ? null : 'The user refused this change.';
@@ -197,7 +199,10 @@ export class SettingsDesk {
         );
       },
       addTool: (name, tool) => apply(this.adding({ [name]: tool })),
-      hasTool: (name) => tools.infos.some((tool) => tool.name === name),
+      targetOf: (name) => {
+        const info = tools.infos.find((tool) => tool.name === name);
+        return info ? clean(info).target : null;
+      },
       retry: (name) => tools.retry(name),
       outcome: async (name) => {
         const info = await tools.outcome(name);

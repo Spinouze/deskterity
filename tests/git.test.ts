@@ -414,6 +414,7 @@ describe.skipIf(program === null).concurrent('the versions of a project', () => 
     const { home, folder, git, raw, write, look, act, save } = my;
     await act({ type: 'git-start' });
     await write('a.txt', 'one\n');
+    await write('b.txt', 'one\n');
     await save('First');
     const trap = path.join(home, 'trap.txt').replaceAll('\\', '/');
     const command = `echo caught >> '${trap}'; cat`;
@@ -424,18 +425,76 @@ describe.skipIf(program === null).concurrent('the versions of a project', () => 
       'diff.trap.command',
       'filter.trap.clean',
       'filter.trap.smudge',
+      // A name that holds "=" is written in another way.
+      'filter.a=b.clean',
       'core.pager',
+      'core.sshCommand',
+      'gpg.program',
     ]) {
       await raw(folder, 'config', key, command);
     }
-    await write('.gitattributes', '* diff=trap filter=trap\n');
+    await raw(folder, 'config', 'log.showSignature', 'true');
+    await write('.gitattributes', '* diff=trap filter=trap\nb.txt filter=a=b\n');
+    await write('b.txt', 'two\n');
     await write('a.txt', 'two\n');
     const state = await look();
     await git.file(folder, 'a.txt', null);
     await git.version(folder, state.versions[0]?.id ?? '');
-    expect(files(state)).toEqual(['.gitattributes', 'a.txt']);
+    expect(files(state)).toEqual(['.gitattributes', 'a.txt', 'b.txt']);
     expect(existsSync(trap)).toBe(false);
   });
+
+  inProject(
+    'neither check a signature nor fetch what is missing only to look',
+    async ({ my, expect }) => {
+      const { home, folder, git, raw, write, look, act, save } = my;
+      await act({ type: 'git-start' });
+      await write('a.txt', 'one\n');
+      await save('First');
+      const trap = path.join(home, 'trap.txt').replaceAll('\\', '/');
+      const catcher = path.join(home, 'trap.sh').replaceAll('\\', '/');
+      await writeFile(catcher, `#!/bin/sh\necho caught >> '${trap}'\nexit 1\n`, { mode: 0o755 });
+      const ask = async (...args: string[]): Promise<string> =>
+        (await run(program ?? 'git', args, { cwd: folder })).stdout;
+      // The same version, with a signature that nobody made.
+      const signature =
+        'gpgsig -----BEGIN PGP SIGNATURE-----\n \n AAAA\n -----END PGP SIGNATURE-----';
+      const signed = path.join(home, 'signed');
+      await writeFile(
+        signed,
+        (await ask('cat-file', 'commit', 'HEAD')).replace(/^(committer .*)$/m, `$1\n${signature}`),
+      );
+      const id = (await ask('hash-object', '-t', 'commit', '-w', signed)).trim();
+      await raw(folder, 'update-ref', 'HEAD', id);
+      // A content that the project says it left on another computer.
+      const blob = (await ask('rev-parse', 'HEAD:a.txt')).trim();
+      const kept = path.join(folder, '.git', 'objects', blob.slice(0, 2), blob.slice(2));
+      await chmod(kept, 0o600);
+      await rm(kept);
+      for (const [key, value] of [
+        ['gpg.program', catcher],
+        ['log.showSignature', 'true'],
+        ['core.sshCommand', `sh '${catcher}'`],
+        ['core.repositoryFormatVersion', '1'],
+        ['extensions.partialClone', 'origin'],
+        ['remote.origin.url', 'ssh://nobody@localhost/a'],
+        ['remote.origin.promisor', 'true'],
+      ] as const)
+        await raw(folder, 'config', key, value);
+      await write('a.txt', 'two\n');
+      const state = await look();
+      await git.file(folder, 'a.txt', null);
+      await git.version(folder, state.versions[0]?.id ?? '');
+      expect(state.versions).toHaveLength(1);
+      expect(existsSync(trap)).toBe(false);
+      // The trap works: Git alone starts it.
+      await ask('log', '-1').catch(() => '');
+      expect(existsSync(trap)).toBe(true);
+      await rm(trap);
+      await ask('cat-file', 'blob', blob).catch(() => '');
+      expect(existsSync(trap)).toBe(true);
+    },
+  );
 });
 
 it('says when Git is missing', async () => {

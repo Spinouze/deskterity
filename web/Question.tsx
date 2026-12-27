@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import {
   canJudge,
+  isForComputer,
   type ActivityKind,
   type Conversation,
   type Pending,
@@ -11,6 +12,7 @@ import { Face } from './Face.tsx';
 import { formatCost, PURPOSE, TASK, type Key } from './i18n.ts';
 import { Icon } from './Icon.tsx';
 import { brandOf, faceOfAgent } from './model.ts';
+import { useOnPhone } from './phone.ts';
 import { usePreferences } from './preferences.tsx';
 import type { SendMessage } from './server.ts';
 
@@ -64,6 +66,7 @@ interface AskFormProps {
 
 function AskForm({ pending, onAnswer }: AskFormProps) {
   const { t } = usePreferences();
+  const isAway = useOnPhone() && isForComputer(pending);
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string[]>([]);
@@ -104,7 +107,7 @@ function AskForm({ pending, onAnswer }: AskFormProps) {
           {step + 1} / {pending.items.length}
         </p>
       )}
-      {item.isSecret && <p className="hint">{t('secretHelp')}</p>}
+      {item.isSecret && <p className="hint">{t(isAway ? 'onComputerOnly' : 'secretHelp')}</p>}
       <div className="choices">
         {item.options.map(({ label, description }) => (
           <button
@@ -133,7 +136,7 @@ function AskForm({ pending, onAnswer }: AskFormProps) {
         )}
         <button
           className="button primary"
-          disabled={isSent || (picked.length === 0 && !own.trim())}
+          disabled={isSent || isAway || (picked.length === 0 && !own.trim())}
         >
           {t(isLast ? 'answer' : 'next')}
         </button>
@@ -156,6 +159,7 @@ function PermissionForm({ pending, folder, canRelax, onDecide }: PermissionFormP
   const { expert, language, t } = usePreferences();
   const { kind, title, lines, note, isReading, replaces } = pending;
   const [isSent, once] = useOnce(pending.id);
+  const isAway = useOnPhone() && isForComputer(pending);
   /** Null until the person wants to say what to do instead. */
   const [reason, setReason] = useState<string | null>(null);
   const isRun = kind === 'run';
@@ -209,7 +213,8 @@ function PermissionForm({ pending, folder, canRelax, onDecide }: PermissionFormP
           )}
         </details>
       )}
-      {kind === 'setup' && <p className="hint">{t('setupTrust')}</p>}
+      {pending.isFirst && <p className="hint">{t('firstRun')}</p>}
+      {kind === 'setup' && <p className="hint">{t(isAway ? 'onComputerOnly' : 'setupTrust')}</p>}
       {isDoubtful && <p className="hint">{t('commandHelp')}</p>}
       {reason !== null ? (
         <form
@@ -239,7 +244,7 @@ function PermissionForm({ pending, folder, canRelax, onDecide }: PermissionFormP
         <div className="decide">
           <button
             className="button primary"
-            disabled={isSent}
+            disabled={isSent || isAway}
             onClick={() => once(() => onDecide('once'))}
           >
             {t(pending.canRemember ? 'allowOnce' : 'allow')}

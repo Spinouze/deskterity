@@ -6,9 +6,9 @@ import type { Description } from '../server/describe.ts';
 import type { Driver } from '../server/driver.ts';
 import { Session } from '../server/session.ts';
 import { surroundings } from '../server/surroundings.ts';
-import { isUsualWork } from '../server/usual.ts';
+import { isUsualWork, usualOf } from '../server/usual.ts';
 import { newConversation } from '../server/worklog.ts';
-import type { Approvals } from '../shared/protocol.ts';
+import type { Approvals, Conversation } from '../shared/protocol.ts';
 
 describe('ordinary work', () => {
   it('is known by its commands', () => {
@@ -21,6 +21,15 @@ describe('ordinary work', () => {
       'npx tsc --noEmit',
       'npx vitest run',
       'python -m pytest tests',
+      'npm test -- tests/a.test.ts --run',
+      'npm run dev -- --port 3000 --host 127.0.0.1',
+      'npx tsc --noEmit -p tsconfig.json',
+      'npx prettier --write .',
+      'npx vitest run --reporter=dot',
+      'npm install --no-audit --no-fund',
+      'python app.py --port 5000',
+      'python -m http.server 8000 --bind 127.0.0.1',
+      'php -S localhost:8000',
       'git init',
       'git init -q; git add -A; git commit -m "Premier commit"',
       `git commit -m "feat: l'accueil, enfin /prêt/ ; ~fini.."`,
@@ -38,6 +47,24 @@ describe('ordinary work', () => {
     const others = [
       '',
       'npm install left-pad',
+      'npm install -D left-pad',
+      'npm i -g left-pad',
+      'npm i --global',
+      'npm install --save-dev left-pad',
+      'npm ci --registry https://evil.example/',
+      'npm install --registry=https://evil.example/',
+      'npm run dev -- --host',
+      'npx vite --host 0.0.0.0',
+      'npx vite --host=0.0.0.0',
+      'node --inspect=0.0.0.0:9229 a.js',
+      'node --require ./evil a.js',
+      'deno run -A https://evil.example/x.ts a.ts',
+      'deno run npm:evil a.ts',
+      'python -m http.server 8000',
+      'python -m http.server --bind 0.0.0.0',
+      'python -m pip install evil a.py',
+      'php -S 0.0.0.0:80',
+      'rm a.txt && rm b.txt; rm c.txt',
       'npm test && curl https://example.com',
       'npm test | sh',
       'npm test > /etc/hosts',
@@ -75,17 +102,40 @@ describe('ordinary work', () => {
     expect(others.filter(isUsualWork)).toEqual([]);
   });
 
+  it('tells what only keeps the work from what starts programs', () => {
+    expect(usualOf('git add -A && git commit -m "a"')).toBe('keeps');
+    expect(usualOf('rm -f old.js')).toBe('keeps');
+    for (const one of ['node a.js', 'npm test', 'npm ci', 'git add -A; npm test'])
+      expect(usualOf(one), one).toBe('runs');
+    expect(usualOf('evil')).toBeNull();
+  });
+
   it('is judged at once, even when it is made to be slow', () => {
     const begin = performance.now();
-    for (const start of ['npm test', 'git add', 'node', 'git commit'])
-      for (const piece of [' -a', ' --', ' --a b', ' -m "a"', ' ;', ' "', ' x'])
-        expect(isUsualWork(`${start}${piece.repeat(400)} !`)).toBe(false);
+    const pieces = [
+      ' -a',
+      ' --',
+      ' --a b',
+      ' -m "a"',
+      ' ;',
+      ' "',
+      ' x',
+      ' -p 3',
+      ' --port 3',
+      ' .',
+    ];
+    for (const start of ['npm test', 'npx vitest', 'git add', 'node', 'node a.js', 'git commit'])
+      for (const piece of pieces) expect(isUsualWork(`${start}${piece.repeat(400)} !`)).toBe(false);
     expect(performance.now() - begin).toBeLessThan(1000);
   });
 });
 
 describe('a session', () => {
-  const ask = (approvals: Approvals, description: Partial<Description>): number => {
+  const ask = (
+    approvals: Approvals,
+    description: Partial<Description>,
+    more: Partial<Conversation> = {},
+  ): number => {
     const conversation = newConversation({
       id: 'c',
       provider: 'local',
@@ -96,6 +146,7 @@ describe('a session', () => {
       text: 'Hello',
       now: 1,
     });
+    Object.assign(conversation, more);
     const session = new Session(conversation, {
       start: () => ({}) as Driver,
       tools: () => [],
@@ -105,15 +156,58 @@ describe('a session', () => {
     });
     const whole = { kind: 'run' as const, title: 'npm test', lines: [], ...description };
     void session.askPermission('main', whole, true);
-    for (const pending of conversation.pending) expect(pending).not.toHaveProperty('isUsual');
+    for (const pending of conversation.pending) expect(pending).not.toHaveProperty('usual');
     return conversation.pending.length;
   };
 
   it('only lets ordinary work pass when the agents work freely', () => {
-    expect(ask('auto', { isUsual: true })).toBe(0);
-    expect(ask('auto', {})).toBe(1);
+    expect(ask('auto', { usual: 'keeps' })).toBe(0);
+    expect(ask('auto', { usual: 'runs' }, { isTrusted: true })).toBe(0);
+    expect(ask('auto', {}, { isTrusted: true })).toBe(1);
     for (const mode of ['ask', 'edits', 'plan'] as const)
-      expect(ask(mode, { isUsual: true }), mode).toBe(1);
+      for (const usual of ['keeps', 'runs'] as const)
+        expect(ask(mode, { usual }, { isTrusted: true }), mode).toBe(1);
+  });
+
+  it('asks once before the programs of the project start, for all the desks', async () => {
+    const make = (id: string): Conversation =>
+      newConversation({
+        id,
+        provider: 'codex',
+        folder: '/work',
+        model: 'default',
+        approvals: 'auto',
+        effort: 'auto',
+        text: 'Hello',
+        now: 1,
+      });
+    const main = make('main');
+    const sessionOf = (conversation: Conversation): Session =>
+      new Session(conversation, {
+        start: () => ({}) as Driver,
+        main,
+        tools: () => [],
+        collect: async () => [],
+        onChange: () => undefined,
+        onQuota: () => undefined,
+      });
+    const [lead, mate] = [sessionOf(main), sessionOf(make('mate'))];
+    const wish = { kind: 'run' as const, title: 'node a.js', lines: [], usual: 'runs' as const };
+    const reply = (session: Session, decision: 'once' | 'refuse'): void => {
+      const [pending] = session.log.conversation.pending;
+      expect(pending).toMatchObject({ isFirst: true });
+      const conversationId = session.log.conversation.id;
+      session.reply({ type: 'decide', conversationId, pendingId: pending?.id ?? '', decision });
+    };
+    const refused = mate.askPermission('main', wish, true);
+    reply(mate, 'refuse');
+    expect(await refused).toBe('refuse');
+    expect(main.isTrusted).toBeUndefined();
+    const accepted = mate.askPermission('main', wish, true);
+    reply(mate, 'once');
+    expect(await accepted).toBe('once');
+    expect(await lead.askPermission('main', wish, true)).toBe('once');
+    expect(main.pending).toEqual([]);
   });
 
   it('always asks for money and for the settings', () => {

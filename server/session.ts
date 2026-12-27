@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
+import { isFaraway } from './computer.ts';
 import { isDeepStrictEqual } from 'node:util';
 import {
   accountIn,
@@ -83,6 +84,8 @@ interface Waiting {
 
 export interface SessionOptions {
   start: StartDriver;
+  /** The conversation that the person reads, when this one is only a desk of it. */
+  main?: Conversation;
   /** The tools that are ready right now. */
   tools: () => Endpoint[];
   /** What the AI must know before the first message, and again when it changes. */
@@ -660,6 +663,8 @@ export class Session {
   /** The person no longer wants to be asked about each action. */
   letJudge(): void {
     this.log.conversation.approvals = 'auto';
+    // "Stop asking me": the programs of the project are part of it.
+    (this.options.main ?? this.log.conversation).isTrusted = true;
     this.isStale = true;
     this.driver?.judge().catch((error: unknown) => console.error('Deskterity:', error));
     this.team?.letJudge();
@@ -727,24 +732,32 @@ export class Session {
     canRemember: boolean,
     signal?: AbortSignal,
   ): Promise<Decision> {
-    const { isUsual, ...shown } = description;
-    // With this mode, looking at the project or working on it is not worth a question.
-    if (this.log.conversation.approvals === 'auto' && (shown.isReading || isUsual)) return 'once';
+    const { usual, ...shown } = description;
+    const { main = this.log.conversation } = this.options;
+    const isFree = this.log.conversation.approvals === 'auto';
+    // With this mode, looking at the project or working on it is not worth a question. Its programs
+    // can do all that the person can: they are asked for once.
+    const isFirst = isFree && usual === 'runs' && !main.isTrusted;
+    if (isFree && (shown.isReading || (usual && !isFirst))) return 'once';
     // What the person gave is there to be read.
     if (description.kind === 'read' && this.isGiven(description.title)) return 'once';
     const { folder } = this.log.conversation;
-    const isThere = description.title
-      .split('\n')
-      .some((title) => existsSync(path.resolve(folder, title)));
+    const replaces =
+      description.kind === 'write' &&
+      description.title
+        .split('\n')
+        .some((one) => !isFaraway(one, folder) && existsSync(path.resolve(folder, one)));
     const pending = {
       agentId,
       type: 'permission' as const,
       ...shown,
-      ...(description.kind === 'write' && isThere ? { replaces: true as const } : {}),
+      ...(replaces ? { replaces: true as const } : {}),
+      ...(isFirst ? { isFirst: true as const } : {}),
       canRemember,
     };
     const reply = await this.ask(pending, signal);
     if (reply?.type !== 'decide' || reply.decision === 'judge') return 'cancelled';
+    if (isFirst && reply.decision !== 'refuse') main.isTrusted = true;
     return reply.decision;
   }
 

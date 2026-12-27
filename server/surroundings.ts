@@ -59,9 +59,16 @@ export function surroundings(
     ...(isNamed ? [] : NOBODY),
   ];
   if (settings.length === 0) return env;
+  return withSettings({ ...(isWindows ? LOCAL_SCRIPTS : {}), ...env }, settings);
+}
+
+/** Settings of Git for one program only. They come before those of the project. */
+export function withSettings(
+  env: NodeJS.ProcessEnv,
+  settings: (readonly [string, string])[],
+): NodeJS.ProcessEnv {
   const before = Number(env.GIT_CONFIG_COUNT) || 0;
   return {
-    ...(isWindows ? LOCAL_SCRIPTS : {}),
     ...env,
     GIT_CONFIG_COUNT: String(before + settings.length),
     ...Object.fromEntries(

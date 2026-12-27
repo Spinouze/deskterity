@@ -6,6 +6,7 @@ import {
   clientMessage,
   DEFAULT_MODEL,
   effortFor,
+  isForComputer,
   levelsOf,
   MAIN_ACCOUNT,
   projectOf,
@@ -803,11 +804,11 @@ export class App {
         await this.remove(message.conversationId, session);
         break;
       case 'answer':
-        session.reply(message);
-        break;
-      case 'decide':
-        if (message.decision === 'judge') {
-          const wanted = conversation.pending.find(({ id }) => id === message.pendingId);
+      case 'decide': {
+        const wanted = conversation.pending.find(({ id }) => id === message.pendingId);
+        const isRefused = message.type === 'decide' && message.decision === 'refuse';
+        if (send.isPhone && wanted && isForComputer(wanted) && !isRefused) return 'not-from-phone';
+        if (message.type === 'decide' && message.decision === 'judge') {
           // Money and settings are always for the person to decide.
           if (wanted?.type !== 'permission' || !canJudge(wanted)) return 'invalid-request';
           // First the mode, for what the AI does right after.
@@ -815,6 +816,7 @@ export class App {
         }
         session.reply(message);
         break;
+      }
     }
     return undefined;
   }
@@ -1414,6 +1416,7 @@ export class App {
     const onChange = (): void => this.changed(conversation);
     const optionsFor = (id: ProviderId): Omit<SessionOptions, 'onChange' | 'tools'> => ({
       ...this.sessionFor(id, accountIn(conversation.accounts, id)),
+      main: conversation,
       summaryAt: () => (this.config.summary === 'off' ? null : this.config.summary),
       collect: (activity, project) => this.options.media.collect(activity, project),
       pathOf: (file) => this.options.attachments?.pathOf(file) ?? file.name,

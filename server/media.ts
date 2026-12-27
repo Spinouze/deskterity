@@ -17,6 +17,7 @@ import type { IncomingMessage } from 'node:http';
 import { get } from 'node:https';
 import { BlockList, isIP, type LookupFunction } from 'node:net';
 import path from 'node:path';
+import { isFaraway } from './computer.ts';
 import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { kindOf, MEDIA_EXTENSION, MEDIA_TYPES } from '../shared/media.ts';
@@ -287,7 +288,9 @@ export class MediaStore {
   }
 
   private async keepFile(name: string, project: string, since: number): Promise<string | null> {
-    const file = await realpath(path.resolve(project, name.replace(/^\/(?=[a-z]:)/i, '')));
+    const wanted = path.resolve(project, name.replace(/^\/(?=[a-z]:)/i, ''));
+    if (isFaraway(wanted, project)) return null;
+    const file = await realpath(wanted);
     // Already kept: only the name matters.
     if (path.dirname(file) === (await realpath(this.folder).catch(() => this.folder))) {
       return MEDIA_NAME.test(path.basename(file)) ? path.basename(file) : null;

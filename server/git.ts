@@ -31,7 +31,7 @@ import {
   type Entry,
   type Status,
 } from './git-read.ts';
-import { surroundings } from './surroundings.ts';
+import { surroundings, withSettings } from './surroundings.ts';
 
 const LOOK_MS = 30_000;
 /** The checks of a project may take long, and so may a person who signs in. */
@@ -644,13 +644,15 @@ export class Git {
       const isOwn = index % 2 === 1 && /^(?:local|worktree)$/.test(parts[index - 1] ?? '');
       return isOwn && /\.(?:clean|smudge|process|required)$/.test(name) ? [name] : [];
     });
-    const without = [
-      '--no-optional-locks',
-      '-c',
-      `core.hooksPath=${process.platform === 'win32' ? 'NUL' : '/dev/null'}`,
-      ...filters.flatMap((name) => ['-c', `${name}=${name.endsWith('.required') ? 'false' : ''}`]),
-    ];
-    return (...args) => this.run(folder, [...without, ...args], env, LOOK_MS);
+    // Not with "-c": a name that holds "=" would be cut there, and keep its program.
+    const calm = withSettings(env, [
+      ['core.hooksPath', process.platform === 'win32' ? 'NUL' : '/dev/null'],
+      ['log.showSignature', 'false'],
+      ...filters.map((name) => [name, name.endsWith('.required') ? 'false' : ''] as const),
+    ]);
+    // What is missing here is not fetched only to look: that starts programs too.
+    Object.assign(calm, { GIT_NO_LAZY_FETCH: '1', GIT_ALLOW_PROTOCOL: 'none' });
+    return (...args) => this.run(folder, ['--no-optional-locks', ...args], calm, LOOK_MS);
   }
 
   /** What the person asks for on purpose: the checks of the project are made as usual. */

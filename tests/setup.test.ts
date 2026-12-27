@@ -191,9 +191,31 @@ it('changes nothing when the person refuses', async () => {
   expect(await yaml()).toBe(before);
 });
 
+it('shows what a tool starts before it is switched on', async () => {
+  const before = await yaml();
+  const answer = use('manage_tool', { name: 'shop', action: 'off' });
+  const pending = await asked();
+  const { target = '' } = hub.infos.find(({ name }) => name === 'shop') ?? {};
+  expect(target).not.toBe('');
+  expect(pending).toMatchObject({ title: 'shop: off' });
+  expect('lines' in pending && pending.lines[0]).toEqual({ mark: ' ', text: target });
+  await say({ type: 'decide', pendingId: pending.id, decision: 'refuse' });
+  await answer;
+  expect(await yaml()).toBe(before);
+});
+
 it('changes the settings that were accepted, and only them', async () => {
   const answer = use('change_settings', { effort: 'high', models: { review: 'gemini/default' } });
   const { id } = await asked();
+  // A phone may refuse, but not accept: the settings change in front of the computer.
+  const heard: ServerMessage[] = [];
+  const phone = Object.assign((message: ServerMessage) => void heard.push(message), {
+    isPhone: true,
+  });
+  const accept = { type: 'decide', conversationId: ID, pendingId: id, decision: 'once' };
+  await app.receive(JSON.stringify(accept), phone);
+  expect(heard).toEqual([{ type: 'error', code: 'not-from-phone' }]);
+  expect(conversation.pending).toHaveLength(1);
   await say({ type: 'decide', pendingId: id, decision: 'once' });
   expect(await answer).toBe('Done.');
   const reading = readConfig(await yaml());

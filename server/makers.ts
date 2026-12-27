@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { copyFile, mkdir, readdir, readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { isFaraway } from './computer.ts';
 import { setTimeout } from 'node:timers/promises';
 import { fromRef, isAi, toolOf, type ModelChoice } from '../shared/config.ts';
 import type { Agent, Errand } from '../shared/protocol.ts';
@@ -110,7 +111,8 @@ async function prepare(folder: string, { task, file, images }: Order) {
   }
   const sources = await Promise.all(
     images.map(async (image) => {
-      const source = await realpath(path.resolve(folder, image)).catch(() => null);
+      const wanted = path.resolve(folder, image);
+      const source = isFaraway(wanted, folder) ? null : await realpath(wanted).catch(() => null);
       const type = TYPES[path.extname(source ?? '').toLowerCase()];
       if (source === null || !isInside(source, real) || type === undefined) {
         throw new Error(`"${image}" is not a picture of the project.`);

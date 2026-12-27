@@ -478,6 +478,10 @@ const fr = {
   askAnAiText: 'Branche cet outil à Deskterity : ',
   byHand: 'À la main',
   wantsSetup: 'Je veux changer tes réglages',
+  firstRun:
+    'Les programmes du projet peuvent tout faire sur ton ordinateur. Si tu acceptes, ils démarreront sans question dans cette conversation.',
+  onComputerOnly:
+    'Réponds sur ton ordinateur : un téléphone ne change ni les réglages ni les clés.',
   setupTrust: 'Si c’est un outil, vérifie son adresse ou sa commande : il agira avec tes droits.',
   pasteKey: 'Colle la clé ici',
   secretHelp: 'La clé reste sur cet ordinateur. L’IA ne la reçoit pas.',
@@ -1420,6 +1424,9 @@ const en: Record<Key, string> = {
   askAnAiText: 'Connect this tool to Deskterity: ',
   byHand: 'By hand',
   wantsSetup: 'I want to change your settings',
+  firstRun:
+    'The programs of the project can do anything on your computer. If you allow it, they will start without a question in this conversation.',
+  onComputerOnly: 'Answer on your computer: a phone changes neither the settings nor the keys.',
   setupTrust: 'If it is a tool, check its address or its command: it will act with your rights.',
   pasteKey: 'Paste the key here',
   secretHelp: 'The key stays on this computer. The AI does not receive it.',

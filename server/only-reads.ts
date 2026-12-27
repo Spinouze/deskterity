@@ -37,7 +37,8 @@ function checkPath(text: string, folder: string, isPattern = false): void {
   const given = plain(text).replace(/^\/([a-z])(?=\/|$)/, '$1:');
   const root = plain(path.resolve(folder)).replace(/\/$/, '');
   if (/(?:^|[/\s"'=,;(])\.\.(?=[/\s"',;)]|$)/.test(given)) refuse();
-  if (/(?:^|[\s"'=,;(])~(?=\/|$)/.test(given)) refuse();
+  // The home of the person, or of somebody else.
+  if (/(?:^|[\s"'=,;(])~[\w.-]*(?=\/|$)/.test(given)) refuse();
   // Another computer, a drive of PowerShell, or an address made in two halves.
   if (/(?:^|[\s"'=:,;(])\/\/\w/.test(given) || given.includes('::')) refuse();
   if (/^:$|(?:^|[^a-z]):\/|\w\w:\//.test(given)) refuse();

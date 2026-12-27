@@ -265,6 +265,8 @@ describe('a Bash command that only looks', () => {
         'cat /etc/passwd',
         'cat ../secret',
         'cat ~/.ssh/id_rsa',
+        'cat ~someone/.ssh/id_rsa',
+        'ls ~someone',
         'grep -f/etc/passwd x',
         'grep --file=/etc/passwd x',
         'cd .. && cat secret',
