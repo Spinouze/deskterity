@@ -1,0 +1,48 @@
+name: Something does not work
+description: Tell us about a bug
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for taking the time. You can write in English or in French.
+        Everyone can read this page: do not include keys, passwords or private conversations.
+  - type: textarea
+    id: goal
+    attributes:
+      label: What were you trying to do?
+      placeholder: I wanted two agents to build a small website.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: What happened instead?
+      description: A screenshot helps a lot. You can paste it here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it too?
+      placeholder: |
+        1. Click "New request"
+        2. ...
+  - type: dropdown
+    id: system
+    attributes:
+      label: Your computer
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true
+  - type: dropdown
+    id: ai
+    attributes:
+      label: Which AIs were working?
+      multiple: true
+      options: [Claude, GPT, Gemini, A model on my computer, None]
+  - type: input
+    id: version
+    attributes:
+      label: Version of Deskterity
+      description: It is in Settings, under "Data and version".

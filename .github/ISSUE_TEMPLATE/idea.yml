@@ -1,0 +1,19 @@
+name: An idea, or something confusing
+description: Suggest an improvement, or tell us what was hard to understand
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or in French.
+  - type: textarea
+    id: need
+    attributes:
+      label: What would you like to do, or what confused you?
+      description: Tell us about the situation rather than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: If you have an idea, or an example from another app, share it here.

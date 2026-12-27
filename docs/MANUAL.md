@@ -1,469 +1,493 @@
-# The Deskterity manual
+# Deskterity manual
 
-Everything in detail. For a first look, start with the [front page](../README.md).
+Everything Deskterity does, in detail. New here? Start with the [front page](../README.md).
 
-It runs **Claude Code**, **Codex**, **Gemini** (through Antigravity) and **open models** (Qwen, DeepSeek,
-Mistral, Gemma, Llama, GPT-OSS and others, through Ollama or LM Studio) on your own computer.
+**Get started:**
+[Install](#install),
+[Window and shortcut](#window-and-shortcut),
+[Windows installer](#windows-installer),
+[Your accounts](#your-accounts),
+[Several accounts](#several-accounts-for-one-ai)
 
-If you write while the lead works, it is asked to answer briefly and carry on. Claude Code can move commands to the background, Codex can take a message during a turn, and ACP queues it for the next turn.
+**Choose who works:**
+[How an AI is chosen](#how-an-ai-is-chosen),
+[Teams](#teams),
+[Permissions](#permissions),
+[AIs on your computer](#ais-on-your-computer),
+[Tools](#tools),
+[Images, videos and sounds](#images-videos-and-sounds)
 
-## Start
+**Work with your agents:**
+[Projects](#projects),
+[Workshop](#workshop),
+[Chat](#chat),
+[Live pages and apps](#live-pages-and-apps),
+[3D objects](#3d-objects),
+[Voice](#voice),
+[Going back](#going-back),
+[Versions](#versions),
+[Separate copies](#separate-copies),
+[Terminal](#terminal),
+[Finding your way](#finding-your-way),
+[Schedule](#schedule),
+[While agents work](#while-agents-work),
+[From your phone](#from-your-phone),
+[Usage](#usage),
+[Look and layout](#look-and-layout)
 
-You need [Node.js](https://nodejs.org) 24 or later, and at least one of these programs, installed
-and signed in: Claude Code, Codex, Antigravity CLI.
+**Reference:**
+[Configuration file](#configuration-file),
+[Environment variables](#environment-variables),
+[Security and privacy](#security-and-privacy)
+
+---
+
+## Get started
+
+### Install
+
+You need [Node.js](https://nodejs.org) 24 or later and at least one of these, installed and signed in:
+
+- Claude Code
+- Codex
+- Antigravity CLI, for Gemini
+- Ollama or LM Studio, for models on your own computer. Codex must be installed too: it is the program that runs them.
 
 ```
 npm install
-npm run dev
+npm run app
 ```
 
-`node server/index.ts --open` starts it again and opens the page.
+On first launch, Deskterity finds your AIs, asks a few questions and writes the configuration for you.
 
-### With the Windows installer
+### Window and shortcut
 
-`Deskterity-Setup-….exe` installs everything, Node.js included, for one person and without administrator rights. It
-does not install the AIs: each person brings their own. To update, run the new installer; projects,
-conversations and settings are kept, also when Deskterity is removed.
+| Command                      | What it does                                                       |
+| ---------------------------- | ------------------------------------------------------------------ |
+| `npm run app`                | Opens Deskterity in its own window, using Edge, Chrome or Chromium |
+| `npm run dev`                | Builds the page and opens it in your usual browser                 |
+| `npm start`                  | The same, without building the page again                          |
+| `npm run shortcut` (Windows) | Adds a Deskterity icon to the desktop                              |
 
-`npm run installer` makes it, in `release`, with [Inno Setup 6](https://jrsoftware.org/isinfo.php). It is not signed, so
-Windows may show a warning. The library that talks with Claude Code belongs to Anthropic and is not in the
-installer: when Claude Code is on the computer, Deskterity gets it from npm and checks that it is the exact expected file.
+Closing the window stops Deskterity about ten seconds later. If agents are still working, they finish first, and you can reopen the window to watch them. An agent that is waiting for your answer does not keep Deskterity running.
 
-### In its own window
+The desktop icon starts Deskterity without a console. Its messages go to `.deskterity/deskterity.log`. If you move the folder, create the icon again.
 
-```
-npm run app        # a window without tabs, with Edge, Chrome or Chromium
-npm run shortcut   # Windows: puts the Deskterity icon on the desktop
-```
+### Windows installer
 
-Drag the lines between the zones to choose their sizes; double-click a line for the usual size.
+`Deskterity-Setup-….exe` installs everything, including Node.js, for the current user and without administrator rights. It does not include any AI. To update, run the newer installer. Your projects, conversations and settings are kept, even if you uninstall Deskterity.
 
-Closing the window stops everything about ten seconds later. When agents are at work, Deskterity lets them finish
-first; open it again to see them. An agent that needs your answer does not keep it running. The icon starts Deskterity
-without a console: its messages are in `.deskterity/deskterity.log`. Make the icon again if you move the folder.
+To build it, install [Inno Setup 6](https://jrsoftware.org/isinfo.php) and run `npm run installer`. The result is in `release`. It is not signed, so Windows may show a warning. Anthropic's library for Claude Code is not included in the installer: if Claude Code is on the computer, Deskterity downloads that library from npm and checks that it is exactly the expected file.
 
-## Configuration
+### Your accounts
 
-On the first start, Deskterity finds your AIs and writes the configuration for you. You can also choose
-everything yourself, in the settings or in `config.yaml`, saved in `.deskterity` in your home folder:
+Deskterity starts the programs that you installed and signed in to yourself. It has no login of its own, and never reads or stores the credentials of those programs.
 
-```yaml
-version: 1
-choice: auto # auto: an AI for each kind of work, default: always the same
-approvals: ask # ask, edits, auto or plan
-effort: auto # auto, low, medium, high, xhigh, max or ultra: each model does its closest level
-models: # provider/model, only "default" is required
-  default: claude/sonnet
-  review: codex/default
-  quick: gemini/default
-fallbacks: [claude, codex, gemini] # when an AI is missing or has no quota left
-tools: # MCP tools
-  notes:
-    url: https://mcp.example.com/mcp
-```
+These programs also keep their own copy of your conversations, and their apps may list them. ChatGPT and Claude Code then show the title used in Deskterity. Deleting a conversation in Deskterity does not delete it there.
 
-## Tools
+> [!IMPORTANT]
+> **Read this before you use a subscription.** Anthropic's [terms](https://code.claude.com/docs/en/legal-and-compliance) do not let other products offer a claude.ai login, or route requests through a subscription on behalf of their users. They do not clearly settle the case of a local app like this one. For developers, the method they recommend is an API key.
+>
+> One person reported losing access to Antigravity after using it through another tool. Deskterity starts Google's official program rather than replacing it, but nobody can promise that this makes a difference. Use Gemini here at your own risk.
 
-In **Tools**, connect any MCP tool once: paste its address, its command or its block of settings. All
-your AIs can then use it. Services that need an account show a sign-in link. Context7, DeepWiki, Hugging Face, Playwright, Notion and Linear are ready to connect in one click.
+### Several accounts for one AI
 
-- Deskterity connects to the tools and lends them to the AIs, so your keys are not given to the AIs.
-  They are saved in `accounts.json`, in your `.deskterity` folder and in clear text; do not share it.
-  `config.yaml` only holds their names, such as `${NOTES_KEY}`.
-- The tools of an imported file stay off until you switch them on, because a tool can run a program.
-- The computer use module of Codex is switched off in Deskterity: agents do not take your mouse.
-- You can also ask any AI, in your own words: "Connect Notes to Deskterity". It prepares the change with
-  the built-in `deskterity` tool, you see the exact address or command, and you accept or refuse. When a
-  key is needed, Deskterity asks you for it and does not give it to the AI.
+Open **Settings**, **My AIs**, then **Add an account**. The official Claude Code or Codex program handles the sign-in, in a console that Deskterity shows you. Deskterity never sees your password.
 
-## Images, videos and sounds
+- Your existing account stays where it is. Each additional one gets its own folder in `.deskterity/ai-accounts`. That folder contains its sign-in, so do not share it.
+- New conversations use the account you selected. You can switch accounts in any conversation, next to the model. The new account receives what was said so far.
+- Quotas and costs are shown per account.
+- Deskterity never switches accounts by itself, even when a quota is empty.
+- Gemini is limited to one account, because the Antigravity CLI keeps a single sign-in per computer.
 
-Every agent can have them made, whatever its brand and with or without a team. You choose who makes them in the settings, or in your request ("make the video with Kling"):
+---
 
-| Way                                                          | Makes                  | You pay with                                                                |
-| ------------------------------------------------------------ | ---------------------- | --------------------------------------------------------------------------- |
-| GPT or Gemini (Antigravity)                                  | images                 | your subscription                                                           |
-| Gemini app                                                   | images, videos         | your subscription. Deskterity prepares the text and picks up the download   |
-| LTX-2.5 on your computer                                     | videos with sound      | nothing: free, even without internet. It needs a large NVIDIA graphics card |
-| Google key (Gemini API)                                      | images, videos         | each use, after your yes. Google AI Pro and Ultra include a monthly credit  |
-| A connected service (Higgsfield, Kling, Runway, ElevenLabs…) | images, videos, sounds | your credits there                                                          |
+## Choose who works
 
-**LTX-2.5 on your computer** is used first for videos when it is installed and you chose nobody else.
+### How an AI is chosen
 
-- **To install it:** Settings, "Images, videos and sounds", "Videos", then "LTX-2.5, free on your computer" and the install button. Choose a disk: Deskterity downloads [ComfyUI](https://github.com/comfyanonymous/ComfyUI) and the files of LTX-2.5 (53 GB), checks each of them, unpacks them and starts them once to be sure that they work. You can pause, close Deskterity or lose the internet: it goes on where it stopped. The same place removes everything it installed.
-- It needs Windows, an NVIDIA graphics card with 16 GB of memory or more, a driver from version 580, and 66 GB of room. It was only tested with a card of 24 GB and a computer of 64 GB: with less, it may be slow or fail, and Deskterity tells you before you install it.
-- You already have ComfyUI? Deskterity looks for it in `Deskterity\video-locale` on each drive and in `ComfyUI` of your user folder. Otherwise, choose "I already have ComfyUI" and give its folder. It is kept as `comfyui:` in `config.yaml`, and an imported file cannot change it, because Deskterity starts the program that it contains.
-- It starts with the first video, one at a time, and leaves the card as soon as the video is done. Close your games first. A video lasts 15 seconds at most and can start from one picture.
-- By installing it, you accept the [licence of LTX-2.5](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x). It is separate from the one of Deskterity: free, except for a company that earns 10 million dollars a year or more.
+With **Auto**, Deskterity works out what kind of work you are asking for from the words of your request. This happens on your computer, without calling an AI. You see the choice before you start, and you can change it.
 
-What the agents make appears on their screens and stays in the chat: files of the project, results of
-MCP tools, and images made by the AIs themselves. Copies are kept in `.deskterity/media`, and removed
-once no conversation shows them. Links given by a tool are only downloaded from public `https`
-addresses.
+- **Changing AI:** use the menu at the top at any time, even to go from Claude to GPT or Gemini. The new AI receives what was said, up to a limit. An AI that comes back finds its own memory again. If agents are working, the change applies to your next message.
+- **Auto in an open conversation:** each new request goes to the AI that suits it best. A short reply such as "yes, go on" stays with the current one, and nobody leaves the team.
+- **When a quota runs out:** the chat tells you when it comes back, and offers to continue now with another AI or to resume automatically at that time. For the second option, leave the computer on; the window can be closed. You can decide in advance with `whenEmpty: ask | wait | relay`. After three attempts in a row, Deskterity stops and asks you.
+- **When an AI is missing:** a fallback is chosen when the conversation starts.
 
-## Projects
+### Teams
 
-A project is a name and a folder. Type a request, and Deskterity makes the folder in
-`Documents/Deskterity` (or in `DESKTERITY_PROJECTS`). You can also use a folder of yours. Renaming only
-changes the name shown, and removing a project never deletes its files.
+Several brands can work together. For example, Claude leads, GPT writes the code and makes the images, Gemini reviews, your local AI does the small tasks, and Kling makes the videos.
 
-## AIs on your computer
+A new request shows your AIs at their desks. Choose who builds the team:
 
-Deskterity finds [Ollama](https://ollama.com/download) and LM Studio by itself, in Settings, "AI on your
-computer". With Ollama, it advises a model for the memory of your computer and downloads it in one click.
-No account is needed and there is no quota.
+- **Auto:** the team takes its seats while you type. The AI that suits the main work best leads and does that part itself. A simple request only needs one AI. An AI with less than 10% of its quota left gives up its seat to the next one.
+- **An AI:** it looks at your request, at the strengths of your AIs and at their quotas, then gives a reason for each role. This takes less than a minute and uses a little quota.
+- **You:** start from the team on screen, or from the one you saved.
+- **A single AI:** click the desk of the one you want.
 
-- Codex must be installed: it is the program that makes the model work. It runs with settings of its own,
-  in `.deskterity/local`, without your ChatGPT account.
-- The settings list the models of well-known makers that your computer can run, by size. The list is in
-  `server/catalogue.ts`. Whether a model fits is estimated from its size, not measured.
-- **Your own models:** what you made in Ollama or LM Studio appears by itself. "Add another model" takes any
-  name of Ollama, or a Hugging Face address such as `hf.co/someone/model-GGUF`.
-- A model that cannot use tools can still talk. It is marked "only talks", never touches your files and is
-  never chosen in "Auto".
-- **Very large models** (DeepSeek V4, Kimi K3, GLM 5…) do not fit on a computer. You can add them one by one:
-  they run online at Ollama, with your own Ollama account, and may cost money. They are kept apart from
-  the local ones, and Deskterity never chooses one by itself.
-- Ollama gives a model little memory by default. Deskterity makes a copy named `deskterity-…` with more
-  of it. The copy shares the files of the model, and is removed once you have removed the model.
-- Any other server that speaks the Responses API of OpenAI works with `DESKTERITY_LOCAL_URL`.
-- In "Auto", a local AI asks you what goes beyond the project folder: no other AI judges it.
-- A local AI cannot see images yet, only make them.
-- The model stays on your computer. The commands and the tools that you allow may still use the internet.
+Click a desk to change the AI, its model or its effort level. Nothing starts until you say so.
 
-## Voice
+**Roles.** Plans, code, design, writing, images, videos, voice and music, 3D objects, research, testing, review and small tasks. Add or remove any of them. A role can also go to a connected MCP tool instead of an AI: a light model from the lead's brand then operates the tool, and nobody else on the team can use it.
 
-- **Speak:** the microphone turns your voice into text, in the language of the page (French or English). You
-  read it again and send it yourself: nothing leaves on its own.
-- **Listen:** each answer has a "Listen" button. The loudspeaker next to the message box reads every new answer,
-  and tells you when an agent waits for you. Code and addresses are not read.
-- **Talk to the agents:** this button opens a conversation without the keyboard. Your sentence is sent after two
-  seconds of silence, without a check; the answer is read aloud, then the microphone opens again. Name an
-  agent to reach it ("ask Claude to…"), ask "where is Gemini?", or say "stop the conversation". Approvals always
-  need a click: a word misheard approves nothing. The microphone closes after three minutes of silence.
-- Recent browsers can write your voice on your computer, after one download of the language. Otherwise the
-  browser sends it to its own online service, only if you accept. You can change your mind in the settings.
-- **Voices:** you choose a French and an English voice in the settings, among all those of your browser. The voices of
-  your computer read by default. Online voices sound better, mostly in Microsoft Edge, but the browser sends the
-  text to its own service: Deskterity asks you first. Without the internet, a voice of the computer goes on.
-- **Natural voices without the internet:** an optional download (0.7 GB for French, 0.2 GB for English). They are
-  [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) by Kyutai: program under MIT, voices under
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Nothing leaves your computer.
-- Deskterity never records or keeps your voice.
-- Dictation depends on the browser: use Chrome or Edge if the microphone does not work in yours.
+**How the team works**
 
-## Permissions
+- The lead receives your request and calls the others when it needs them. Each agent has its own desk, color and screen. All their questions appear in the same place.
+- Everyone follows the permissions of the conversation.
+- For each request, the lead makes at most ten calls, or two per teammate in a larger team.
+- If the team has a reviewer, new or heavily changed files are always reviewed. If the lead forgets, Deskterity asks for it once.
+- Teammates share the same folder. The lead is told not to let two of them edit the same file at once, but Deskterity does not lock files.
+- Paid online models are never suggested. You can still add them to the team yourself.
 
-| Mode                | What happens                                                    |
-| ------------------- | --------------------------------------------------------------- |
-| Work freely         | Does all its work in the project without asking. The usual one  |
-| Edit without asking | Changes the files of the project, asks for the rest             |
-| Ask before acting   | Asks before changing a file or running a command                |
-| Suggest a plan      | Reads and suggests, changes nothing                             |
-| Allow everything    | Never asks (the "bypass" of Claude Code, Codex and Antigravity) |
+**Team**, in an open conversation, changes who does what from the next message on. Those who stay keep their memory, and another AI can take the lead.
 
-"Allow everything" is never the default and must be confirmed. An imported file or an AI cannot turn it
-on. Even then, changes to the settings of Deskterity made with its own tool are shown to you first.
+**Talking to one agent.** Choose who receives your message next to the text field, or click a desk, then **Talk to this agent**. The reply appears in the chat, and the lead hears about it with your next message. A teammate that is working has to finish first.
 
-Reading is free in every mode: the project, web searches and public web pages. Private addresses, unusual ports and very long links are still asked.
-
-A request says in plain words what the agent wants to do ("I want to delete files"), what else it does, and whether it concerns files outside of the project. The exact command is one click away, and open from the start when Deskterity does not know it: `web/explain.ts` only reads its words, and never decides anything.
-
-With "Work freely", each AI works inside its own limits: Codex, Antigravity and the local AIs run commands in a closed space of the system, that only writes in the project, and Claude Code checks each risky command by itself. What an AI is not sure about is avoided or asked. When Claude Code wants to change something outside of the project, Deskterity always asks you (`server/outside.ts`): it recognises the usual commands, not a program that hides what it does. Antigravity may add a new file elsewhere, but asks before it changes or erases one. Deskterity does not pass on the questions about commands that only look at the project (`server/only-reads.ts`) or that are ordinary work on it, like running its tests or keeping the work in Git (`server/usual.ts`). It says yes only when it knows every word of the command. Sending the work elsewhere, erasing more than one file by its name, and new packages are never on that list.
-
-Tired of answering? Choose **Stop asking me** in any request: from then on the whole team works freely, without stopping its work. Payments and changes of the settings are always asked.
-
-## How the AI is chosen
-
-- `auto` guesses the kind of work from the words of your request, on your computer, without any AI.
-  The choice is shown before you start, and you can change it.
-- A fallback is chosen when a conversation starts.
-- **A quota runs out during the work:** the chat says when it comes back and offers two ways: go on now with another AI, which receives what was said, or resume by itself at that hour. Leave the computer on; the window can be closed. In the settings (`whenEmpty: ask | wait | relay`), it can be decided in advance. After three tries in a row, Deskterity stops and asks.
-- The AI can change at any time, from the menu at the top, even from Claude to GPT or Gemini. The new one receives what was said, within a limit, and an AI that comes back finds its own memory again. During the work, the choice waits for the message after it.
-- **Auto** is in this menu too: each new request goes to the best AI for it. A short word like "yes, go on" stays with the one who is there, and nobody leaves the team.
-
-## Teams
-
-A new request opens on the workshop, with your AIs at their desks. Several brands can work together: for example Claude leads, GPT writes the code and makes the images, Gemini reviews, your local AI does the small tasks and Kling makes the videos. Choose who builds the team:
-
-- **Auto:** the team sits down while you write. Deskterity finds the kinds of work in your words, on your computer and without any quota, then calls the best AI for each one from your settings. The best one for the main work leads and does it itself. A simple request only needs one AI. An AI with less than 10 % of its quota left gives its place to the next one.
-- **An AI:** it studies your request, the qualities of your AIs and their quota, and gives a reason for each role. It takes less than a minute and uses a little quota.
-- **You:** it begins with the team that you see, or with the one that you kept.
-- **A single AI:** a click on a desk chooses it.
-
-Click a desk to change the AI, its model or its level of effort. Nothing starts without you. In the chat, the answer keeps who worked for it and what each one was asked to do. When somebody is there for the review, new or widely changed files are always checked: if the lead forgets it, Deskterity asks for it once. In an open conversation, **Team** changes who does what for the next message: those who stay keep what they remember, and another AI can take the lead.
-
-- **Roles:** plans, code, design, writing, images, videos, voice and music, 3D objects, research, testing, review and small tasks. Add or remove any of them. Each one has its own model and its own level of effort.
-- **An AI or a tool:** a role can go to any connected MCP tool instead of an AI. A light model of the lead then uses the tool, and nobody else in the team can.
-- **Images, videos and sounds:** GPT and Gemini make images by themselves, with your subscription. LTX-2.5 on your computer, Google (app or key) and services like Higgsfield, Kling, Runway or ElevenLabs can take these roles too.
-- The lead receives your request and calls the others when it needs them. Each one has its own desk, colour and screen. Their questions appear in the same place.
-- Everybody follows the permissions of the conversation. For each request, the lead makes at most ten calls, or two for each teammate in a larger team.
-- Paid online models are never proposed, unless you put them in the team yourself.
-- **Keep this team** saves it in `config.yaml`:
+**Keep this team** saves it in `config.yaml`:
 
 ```yaml
 team:
-  lead: claude/opus@high # provider/model, and a level of effort if you want
+  lead: claude/opus@high # provider/model, with an optional effort level
   code: codex/default
   image: codex/default
   video: tool/kling # a connected tool
 ```
 
-The roles are `plan`, `code`, `design`, `write`, `image`, `video`, `sound`, `3d`, `search`, `test`, `review` and `quick`.
+The role names are `plan`, `code`, `design`, `write`, `image`, `video`, `sound`, `3d`, `search`, `test`, `review` and `quick`.
 
-- Two teammates share the same folder. The lead is told never to let them change the same file at once, but Deskterity does not lock files.
+### Permissions
 
-## Live web pages
+| Mode                | What happens                                                                      |
+| ------------------- | --------------------------------------------------------------------------------- |
+| Work freely         | The default. Agents work inside the project without asking                        |
+| Edit without asking | Agents change the project's files, and ask for everything else                    |
+| Ask before acting   | Agents ask before they change a file or run a command                             |
+| Suggest a plan      | Agents read and make suggestions, and change nothing                              |
+| Allow everything    | Agents never ask. This is the "bypass" mode of Claude Code, Codex and Antigravity |
 
-When an agent makes a web page, it appears on the screen of that agent and changes while the work goes on. Click the desk to see it large and to try it.
+**Allow everything** is never the default, and you have to confirm it. Neither an imported file nor an AI can turn it on. Even then, you see any change to Deskterity's own settings before it is made.
 
-- Each project has a secret local address of its own. A page can reach neither Deskterity, nor another project, nor hidden files such as `.env`.
-- Internet is off for these pages. When a page needs it, a button lets you allow it, until you leave the page. It could then send what it reads in the project folder.
-- Projects that need a program to be seen (React sources, for example) are shown as apps, see below.
+**Reading is free in every mode:** the project, web searches and public web pages. Private addresses, unusual ports and very long links still need your approval.
 
-## Live apps
+**Requests are written in plain words**, such as "I want to delete files". They say what else the command does, and whether it touches files outside the project. The exact command is one click away. When Deskterity does not recognize the command, it is shown right away.
 
-An app with its own server (Vite, Next, React, Vue, Flask, Node...) runs on the screen of the agent that started it. You can use it there while the agent works on it.
+**With "Work freely",** each AI stays within its own limits:
 
-- The agent starts it with the tool `start_app` of Deskterity, which asks you first, like any command. With "Work freely", the usual commands of a project (`npm run dev`, `python app.py`...) start without a question.
-- Changes appear by themselves when the app follows them, as most development servers do. Otherwise Deskterity loads the page again after each change.
-- **Stop** ends the app and all that it started. **Start again** brings it back, also after Deskterity was closed. When it fails, one click asks the agent to repair it.
-- One app for each conversation, three at the same time. They stop with Deskterity, even if it is cut in the middle of its work.
-- The app has a secret local address of its own, only shown inside Deskterity, and closed to the other websites. Unlike the simple pages, it has the internet: its program already runs on your computer with your rights, like every command that you accept.
+- Codex, Antigravity and local AIs run commands in a system sandbox that can only write inside the project. Claude Code checks each risky command by itself. When an AI is unsure, it avoids the command or asks you.
+- When Claude Code wants to change something outside the project, Deskterity always asks you. It recognizes the usual commands, but not a program that hides what it does.
+- Antigravity may add a new file elsewhere, but asks before it changes or deletes one.
+- Deskterity answers for you when a command only looks at the project, or is ordinary work such as running its tests or saving the work in Git. It does so only when it knows every word of the command. Publishing the work, deleting more than one named file and installing new packages are never on that list.
 
-## Workshop
+**Tired of answering?** Choose **Stop asking me** in any request. From then on, the whole team works freely without being interrupted. Payments and changes to the settings still need your approval.
 
-- **See the workshop**: each agent at its desk. The lead has a board with the work of each teammate. The bar under a desk only appears when the agent keeps a list of steps.
-- **See all the screens**: only the screens, larger.
-- **Searches**: a map ties the words to the files where they were found.
-- **Timeline** (expert mode): when each agent worked, from the real start and end of each action.
-- Under 40 % of quota an AI looks tired, and under 10 % exhausted.
+### AIs on your computer
 
-## Terminal
+Deskterity finds [Ollama](https://ollama.com/download) and LM Studio by itself: see **Settings**, **AI on your computer**. With Ollama, it recommends a model that suits your computer's memory and downloads it in one click. There is no account and no quota.
 
-- **Terminal**, at the bottom of the list or with **Alt+T**, opens a real console in the folder of the project: PowerShell, CMD, Git Bash or WSL on Windows (chosen in expert mode), and your usual shell elsewhere.
-- Several stay open side by side, and each project finds its own again. A green dot tells that a program runs there.
-- **Show to the AI** joins what you selected, or else the last lines, to your message as a file. No AI sees a console before that, and none can type in it.
-- A text of several lines is only pasted after a question, because each line runs at once.
-- A console stays open when the page is loaded again. It stops with Deskterity, with all that runs in it. An update of the test version waits for the end of these programs.
-- It is made with [xterm.js](https://github.com/xtermjs/xterm.js) and [node-pty](https://github.com/microsoft/node-pty) (`server/terminals.ts`, `web/console.ts`).
+- **Codex must be installed.** It is the program that makes the model work. It runs with separate settings, in `.deskterity/local`, without your ChatGPT account.
+- **Recommended models:** the settings list models from well-known makers that your computer can run, sorted by size. Whether one fits is estimated from its size, not measured.
+- **Your own models:** anything you created in Ollama or LM Studio appears by itself. **Add another model** accepts any Ollama name, or a Hugging Face address such as `hf.co/someone/model-GGUF`.
+- **Models that cannot use tools** can still chat. They are marked "only talks", never touch your files and are never chosen by Auto.
+- **Very large models** (DeepSeek V4, Kimi K3, GLM 5…) do not fit on a personal computer. You can add them one by one. They run online at Ollama, with your Ollama account, and may cost money. They are listed separately, and Deskterity never picks one by itself.
+- **Memory:** Ollama gives models little memory by default. Deskterity creates a copy named `deskterity-…` with more. It shares the model's files, and is removed after you remove the model.
+- **Other servers:** any server that supports OpenAI's Responses API works with `DESKTERITY_LOCAL_URL`.
+- **Permissions:** in "Work freely", a local AI asks you about anything beyond the project folder.
+- **Limits:** a local AI cannot look at images yet. It can only have them made.
 
-## Versions
+The model stays on your computer, but the commands and tools you allow may still use the internet.
 
-A version keeps the whole project as it is at one moment. It is a commit of [Git](https://git-scm.com), which must be installed: the same history as in any other tool.
+### Tools
 
-- **Versions**, at the bottom of the list or with **Alt+G**, shows what changed line by line. Choose the files, say what changes, and save. **Write with the AI** lets a light model of a connected AI propose these words.
-- A file that may hold a key or a password is left out until you choose it yourself, and is not shown to the AI that writes the words. **Never keep** adds a file to `.gitignore`.
-- **Put back as before** takes the changes of a file away. They stay aside, and **Bring the changes back** returns them as long as no other version was saved.
-- **Come back to this version** gives the files of an older version again, as changes to save or not. The last version can be undone while it was not sent.
-- **Send** and **Get** exchange the versions with GitHub, GitLab or any other address. The sign-in is the one of Git on your computer: Deskterity never sees it. On GitHub, a branch can be proposed from the same menu.
-- When both sides changed the same lines, nothing is modified, and an AI can be asked to join them. Deskterity never overwrites what is online.
-- Nothing touches the files of a project while an agent works there.
-- A phone can look, save and send. The rest is done in front of the computer.
+In **Tools**, connect an MCP server once, and every AI can use it. Paste its address, its command or its block of settings. If the service needs an account, a sign-in link appears. Context7, DeepWiki, Hugging Face, Playwright, Notion and Linear are ready to connect in one click.
 
-## Separate copies
+- **Your keys stay with Deskterity.** It connects to the tools and lends them to the AIs, which never receive the keys. They are saved in plain text in `.deskterity/accounts.json`: do not share that file. `config.yaml` only contains their names, such as `${NOTES_KEY}`.
+- **Tools from an imported file stay off** until you turn them on, because a tool can run a program.
+- **You can ask an AI to connect a tool:** "Connect Notes to Deskterity". It prepares the change, you see the exact address or command, and you accept or refuse. If a key is needed, Deskterity asks you for it and does not show it to the AI.
+- **Agents do not take over your mouse.** Codex's computer use module is turned off in Deskterity.
 
-Two agents that work in the same folder change the same files. A conversation can have a copy of the project instead: a [worktree](https://git-scm.com/docs/git-worktree) of Git, on a branch of its own, `deskterity/` and the words of the request.
+### Images, videos and sounds
 
-- **Where to work**, under a new request, says where. By default, a copy is taken when an agent already works in the project. Settings, "During the work" (`copies: busy`, `always` or `never` in `config.yaml`) changes that.
-- A copy starts from the last saved version: the project needs at least one. The changes that are not saved are not in the copy, and the page says how many there are. The `.env` files come along, and what the project lists in `.worktreeinclude`. Installed packages do not: the agent installs them when it needs them.
-- **Add to the project** saves all the work of the copy as a version and joins it to the current branch of the project. Nothing is overwritten: when both sides changed the same lines, or when the project has unsaved changes in these files, the project stays as it is and the page says why. **Ask the agent** lets the agent of the conversation join both works, in its copy.
-- A file that looks like a password is never added by itself.
-- **Go back to the project**, in "Manage", takes the copy away: what was not added stays in its branch. **Throw the copy away** loses it for good, and asks first.
-- When a conversation is deleted, its copy goes away ten minutes later, and its work stays in the branch.
-- The copies are in `~/.deskterity/copies`, or in `.deskterity-copies` beside the project when it is on another disk.
+Any agent can have them made, whatever its brand, with or without a team. Choose who makes them in the settings, or in your request ("make the video with Kling").
 
-## 3D objects
+| Who makes them                                               | What                   | What you pay                                                                          |
+| ------------------------------------------------------------ | ---------------------- | ------------------------------------------------------------------------------------- |
+| GPT or Gemini (Antigravity)                                  | Images                 | Included in your subscription                                                         |
+| Gemini app                                                   | Images, videos         | Included in your subscription. Deskterity writes the prompt and picks up the download |
+| LTX-2.5 on your computer                                     | Videos with sound      | Nothing, and no internet needed. Requires a large NVIDIA graphics card                |
+| Google key (Gemini API)                                      | Images, videos         | Each use, after you agree. Google AI Pro and Ultra include a monthly credit           |
+| A connected service (Higgsfield, Kling, Runway, ElevenLabs…) | Images, videos, sounds | Your credits with that service                                                        |
 
-An object saved in the project as `.glb`, `.stl` or `.obj` appears on the screen of its maker and in the chat. Drag to turn it, scroll to zoom. `.obj` objects are shown without their colors. `.glb` files compressed with Draco, Meshopt or KTX2 are not shown yet: save them and open them in a 3D program.
+The results appear on the agents' screens and stay in the chat. Copies are kept in `.deskterity/media` until no conversation shows them. Links given by a tool are only downloaded from public `https` addresses.
 
-## Speaking to one agent of a team
+#### LTX-2.5 on your computer
 
-Choose who receives your message next to the text field, or click a desk, then **Talk to this agent**. The answer comes in the chat, with the face and the name of the one who speaks, and the lead is told about it with your next message. A teammate at work must finish first.
+Once installed, it is the first choice for videos, unless you choose something else.
 
-## Style of the answers
+- **Requirements:** Windows, an NVIDIA card with at least 16 GB of memory, driver 580 or later, and 66 GB of free space. It has only been tested with a 24 GB card and 64 GB of RAM. With less, it may be slow or fail, and Deskterity tells you before you install it.
+- **Install:** go to **Settings**, **Images, videos and sounds**, **Videos**, then **LTX-2.5, free on your computer**. Choose a drive. Deskterity downloads [ComfyUI](https://github.com/comfyanonymous/ComfyUI) and LTX-2.5 (53 GB), verifies every file and runs a test. You can pause, close Deskterity or lose your connection: the download resumes where it stopped. You can remove everything from the same place.
+- **Already have ComfyUI?** Deskterity looks for it in `Deskterity\video-locale` on each drive, and in `ComfyUI` in your user folder. Otherwise, choose **I already have ComfyUI** and select its folder. It is saved as `comfyui:` in `config.yaml`. An imported file cannot change it, because Deskterity starts the program it contains.
+- **Use:** it starts with the first video, makes one at a time, and frees the graphics card afterwards. Close your games first. A video can last up to 15 seconds and can start from one picture.
+- **License:** by installing it, you accept the [LTX-2.5 license](https://github.com/Lightricks/LTX-2/blob/main/LICENSE-2_x), which is separate from Deskterity's. It is free, except for companies that earn 10 million dollars a year or more.
 
-Every AI receives the same instruction to structure its answers: the result first, then short parts and lists. Choose the style at the top of a conversation or in the settings: clear, short, detailed or step by step (`answers: balanced | short | detailed | steps`). Headings, lists and tables look the same for all the brands. Small local models may follow the instruction less closely.
+---
 
-## Your instructions
+## Work with your agents
 
-- **For every AI:** what you write in Settings, "Instructions" (`wishes` in `config.yaml`) is given to all of them, in every project.
-- **For one project:** write it in "Manage the project". The file `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` at the top of the folder is also given to every brand, the first one found, unless you switch it off (`notes: false`).
-- These are requests, not locks: only the permissions really stop an agent.
+### Projects
 
-## Writing
+A project is a name and a folder. Type a request, and Deskterity creates the folder in `Documents/Deskterity`, or in `DESKTERITY_PROJECTS`. You can also use a folder you already have.
 
-- **Files:** join them with the paper clip, paste them or drop them on the page. A very long text that you paste becomes a file by itself.
-- **`@`** then some letters shows the files of the project. Enter puts the name in your message.
-- What you were writing in each conversation is kept until you send it.
-- **Change a message** and send it again: here, or in a copy of the conversation. You choose whether the files go back too.
+Renaming a project only changes the name on screen. Removing one never deletes its files. Drag a conversation to another project to move it, or use **Manage**: the AI keeps its memory and continues in the new folder, and the files already made stay where they are.
 
-## Going back
+### Workshop
 
-Before each request, Deskterity remembers what the files of the project hold. Under an answer, "3 files changed" shows every change, line by line, and puts one file or all of them back. You can change your mind right after.
+- **Workshop** shows each agent at its desk. The lead's screen lists what each teammate is doing. A progress bar appears under a desk when the agent keeps a list of steps.
+- **Screens** shows only the screens, larger.
+- **Filter:** show all the agents, those at work, those waiting for you, or those at rest.
+- **Searches** appear as a map that links the words to the files where they were found.
+- **Timeline** (expert mode) shows when each agent worked, using the real start and end of each action.
+- **Tiredness:** an AI looks tired below 40% of its quota, and exhausted below 10%.
 
-- It needs neither Git nor any knowledge of it. The copies stay in `.deskterity`. `history: false` stops it.
-- Tool folders such as `node_modules` are left out, and very large files or projects are not kept whole. What cannot come back is said before you press.
-- Only files of the project come back: not a message sent, a database or a file changed elsewhere.
+A character's pose always reflects what its agent is really doing.
 
-## Finding your way
+### Chat
 
-- **Ctrl+K** (Cmd+K on a Mac) searches in the actions, the projects and every word of every conversation. All the shortcuts are in the settings.
-- **Pin** a conversation at the top, **archive** it, **duplicate** it or **export** it as a Markdown file, from "Manage". A deletion can be undone for a moment.
-- **Schedule** a request: write it as usual, then "Schedule" beside the start button. It leaves once, every day, on some days or every few hours, and comes in the list like any conversation (`server/schedule.ts`, saved in `scheduled.json`). When Auto chose who works, it chooses again at each start. The computer must be on and Deskterity must be running, with or without its window: it stays in the background while a request is planned. "Start Deskterity with Windows" does it without a window (`server/startup.ts`, a shortcut in the startup folder of the person); it then stops after two minutes when nothing is planned. A start missed by less than a day is made up for once; a later one is only told. A request never starts again while its former work is not over, and an answer that was read is archived at the next start.
-- **Import** the conversations that you had with Claude Code and Codex in other apps, such as T3 Code: "Import conversations" in the settings, or Ctrl+K. You choose which ones. Their files are only read (`server/imports.ts`). When you go on, the AI works in a copy of its own record, so that the first app keeps its conversation as it was. The first message makes the AI read all that it remembers again: "Only read the end again" uses less quota.
-- **Open** a changed file in VS Code, Cursor, Windsurf, Zed or in its folder, as in your settings. Deskterity never launches a file with its own program: a script written by an AI would run.
+Your messages are on the right. Each answer shows the agent's face, name and role, then the work in order: what the agent said, what it did ("8 commands, 1 file read") and the pictures it looked at. Open a line to see the command, its result or the lines that changed.
 
-## Long conversations
+- **While agents work,** their latest actions stay visible, along with what each one is doing now.
+- **When an agent needs permission,** its request takes the place of the message box.
+- **Yellow has one meaning everywhere:** the main button, or something that is waiting for you.
+- **Writing during the work:** the lead is asked to reply briefly and carry on. Claude Code can move commands to the background, and Codex can take a message mid-turn. Gemini receives it on its next turn.
 
-An AI only keeps a certain length in mind. When a conversation is full at the chosen level (`summary: 30` to `90`, in percent, 70 by default), Deskterity asks the AI for a summary before the next message, with the own command of each program. All the messages stay visible. A summary uses a little quota and may lose details. With `summary: off`, each program decides alone. "Manage" shows the length of a conversation and makes a summary at once.
+**Writing a message**
 
-Only the end of a long conversation is drawn at first. The rest comes when you scroll up, and the search finds it all.
+- **Enter** sends, and **Shift+Enter** starts a new line.
+- Attach files with the paper clip, paste them, or drop them on the page. A very long pasted text becomes a file.
+- Type **`@`** and a few letters to insert the name of a file from the project.
+- Drafts are kept for each conversation until you send them.
+- You can edit a message and send it again, here or in a copy of the conversation. You choose whether the files go back too.
 
-During one very long request, only the program itself can make a summary. A percentage of Claude counts from 400,000 tokens, the size that Claude Code uses with its largest models. Set `CLAUDE_CODE_AUTO_COMPACT_WINDOW` before starting Deskterity to change it.
+**Style of the answers.** Every AI gets the same instruction: the result first, then short sections and lists. Choose clear, short, detailed or step by step, at the top of a conversation or in the settings (`answers: balanced | short | detailed | steps`). Small local models may follow it less closely.
 
-## During the work
+**Your instructions**
 
-- **Notifications** tell when an agent is done or waits for an answer, only when the window is not in front. They stay off until you allow them.
-- **Resume** (`resume: true`, on by default) goes on with the work that was cut when Deskterity or the computer stopped. The AI first looks at what is already done. After a day, or after three times in a row, Deskterity waits for your click instead.
-- **Awake** (`awake: true`) keeps the computer from sleeping while an agent works, on Windows and macOS. Closing a laptop still puts it to sleep.
-- **Sounds**: a few notes when an agent is done or waits for you. Off at first.
-- **Agents shown**: in the workshop, show all the agents, those at work, those that wait for you, or those at rest.
+- **For every AI and project:** write them in **Settings**, **Instructions** (`wishes` in `config.yaml`).
+- **For one project:** write them in **Manage the project**. The first `AGENTS.md`, `CLAUDE.md` or `GEMINI.md` found at the top of the folder is also given to every AI. Turn this off with `notes: false`.
+- Instructions are requests, not locks. Only permissions really stop an agent.
 
-## From your phone
+**Long conversations.** An AI can only keep so much in mind. When a conversation reaches the level you chose (70% by default, `summary: 30` to `90`), Deskterity asks the AI for a summary before your next message. All the messages stay visible. A summary uses a little quota and may lose details. With `summary: off`, each program decides by itself. **Manage** shows how full a conversation is, and can summarize it right away.
 
-"Settings", then "Phone": turn the access on, scan the code with the camera of the phone, and its browser opens Deskterity.
+For Claude, the percentage is based on 400,000 tokens, the size that Claude Code uses with its largest models. To change it, set `CLAUDE_CODE_AUTO_COMPACT_WINDOW` before you start Deskterity. During a single very long request, only the program itself can make a summary.
 
-- **At home**, the phone must be on the same Wi-Fi as the computer. There is nothing to install.
-- **Anywhere** goes through [Tailscale](https://tailscale.com), free for personal use. Its part for the computer is already in Deskterity: click "Sign in". On the phone, install the Tailscale app and sign in with the same account. The first connection can take two minutes. After about six months, Tailscale may ask you to sign in again.
-- Only one of the two is open at a time. When you change, scan a new code.
-- A small screen shows one thing at a time: the discussion, with the agents on one line. Touch that line to see the workshop.
-- From the phone: read the conversations, start a request, answer the agents and their permission requests, stop them, schedule, undo changes.
-- Only on the computer: settings, tools, instructions, opening a folder of the computer, the "Allow everything" mode, live pages, dictation with the microphone button and notifications.
-- The computer must be on and awake.
-- "Remove" cuts a phone off at once. When the address of the computer changes, scan a new code.
+### Live pages and apps
 
-## Usage
+**Web pages.** When an agent makes a web page, it appears on that agent's screen and updates as the work goes on. Click the desk to enlarge it and try it out.
 
-**Your quotas** has one card for each AI:
+- Each project has its own secret local address. A page cannot reach Deskterity, another project, or hidden files such as `.env`.
+- These pages have no internet access by default. If a page needs it, a button lets you allow it until you leave the page. The page could then send out what it reads in the project folder.
 
-- What is left of the five hours and of the week, and what it is worth: the work done since the quota began, at the public price of each model, divided by the part of the quota that it took. Under 3 %, nothing is shown: it would only be a guess.
-- The last 30 days, with the API and with your subscription, and the difference. Choose your plan, or type what you pay (`plans:` in the file, in US dollars a month).
-- Claude Code and Codex count all their work on this computer, in every app. Gemini keeps no such count: only the work done in Deskterity is known. The work done on a website or on another computer is never counted, so the real value of a quota can be higher.
+**Apps with their own server** (Vite, Next, React, Vue, Flask, Node…) run on the screen of the agent that started them. You can use the app while the agent works on it.
 
-**In Deskterity** shows a conversation, a project or everything, for each AI and each model:
+- The agent asks before it starts an app, as for any command. With "Work freely", a project's usual commands (`npm run dev`, `python app.py`…) start without a question.
+- Changes appear by themselves if the app supports it, as most development servers do. Otherwise, Deskterity reloads the page after each change.
+- **Stop** ends the app and everything it started. **Start again** brings it back, even after Deskterity was closed. If the app fails, one click asks the agent to repair it.
+- Each conversation can run one app, with three at most at the same time. They stop when Deskterity stops.
+- An app has its own secret local address, shown only in Deskterity and closed to other websites. Unlike simple pages, it has internet access: its program already runs on your computer with your rights, like any command you accept.
 
-- **With the API**: the whole work at the public prices. A model without a known price is named instead of a guess.
-- **To pay**: what your API keys will be billed, as an estimate. The rest is part of your subscriptions.
-- **Tokens**: read, read again from the cache, and written.
-- **Quota used**: the part of the five hour quota that a conversation took. Work done elsewhere at the same time may add to it.
+### 3D objects
 
-## Layout
+A `.glb`, `.stl` or `.obj` file saved in the project appears on its maker's screen and in the chat. Drag to rotate it, scroll to zoom. `.obj` files are shown without their colors. `.glb` files compressed with Draco, Meshopt or KTX2 are not supported yet: open them in a 3D program.
 
-"Layout" shows a small plan of the window: drag the projects, the messages or the agents to any side, or choose one of the six drawn layouts. The lines between the zones change their sizes, and the desks grow to fill the room that they get (`web/fit.ts`). The conversation takes the whole width too: on a large window, the images sit side by side. A narrow window keeps one column.
+### Voice
 
-A conversation can be dragged to another project of the list, or moved from "Manage". The AI keeps its memory and works in the new folder. The files made before stay where they are.
+- **Dictate:** the microphone turns your voice into text, in the language of the interface. You check the text and send it yourself.
+- **Listen:** every answer has a **Listen** button. The speaker next to the message box reads each new answer aloud, and tells you when an agent is waiting. Code and addresses are skipped.
+- **Talk to the agents:** a hands-free conversation. Your sentence is sent after two seconds of silence, the answer is read aloud, then the microphone opens again. Name an agent to reach it ("ask Claude to…"), ask "where is Gemini?", or say "stop the conversation". Approvals always need a click, so a misheard word cannot approve anything. The microphone turns off after three minutes of silence.
 
-## Test version
+**Voices.** Choose a French and an English voice in the settings.
 
-For people who develop Deskterity. `npm run live:shortcut` makes the icon "Deskterity test", and `npm run live` gives it the current state of the code. The open window then changes by itself, once no agent is working. It has its own copy of the data, in `~/.deskterity-test`, and runs next to the installed version.
+- Your computer's voices are used by default.
+- Online voices sound better, mostly in Microsoft Edge, but the browser sends the text to its own service. Deskterity asks you first.
+- [Pocket TTS](https://github.com/kyutai-labs/pocket-tts) by Kyutai is an optional download that sounds natural and works offline (0.7 GB for French, 0.2 GB for English). The program is under the MIT license, and the voices are under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-## Reading the chat
+**Privacy.** Deskterity never records or keeps your voice. Recent browsers can transcribe it on your computer, after downloading the language once. Otherwise, the browser sends it to its own online service, but only if you agree. If the microphone does not work in your browser, try Chrome or Edge.
 
-Your words are on the right, in a light bubble. Each answer is a sheet with the face, the name and the job of the agent. The sheet tells the work in its order: what the agent says, what it did before the next sentence ("8 commands, 1 file read"), and the pictures that it looked at. Open a line to see each action, with the colour of who did it, then the command, the result or the lines that changed. While the agents work, the last actions stay in sight, and the end of the sheet says what each one does and thinks now, when its AI tells it. A finished answer opens at its last words. A request for permission takes the place of the message to write, and the discussion stays in sight. Enter sends, Shift+Enter goes to the next line.
+### Going back
 
-Yellow has one meaning everywhere: the main thing to press, or something that waits for you.
+Before each request, Deskterity remembers the content of the project's files. Under an answer, "3 files changed" shows every change line by line, and can restore one file or all of them. You can undo that right after.
 
-## Characters and themes
+- You do not need Git. The copies are kept in `.deskterity`. Turn this off with `history: false`.
+- Folders such as `node_modules` are skipped, and very large files or projects are not fully saved. Deskterity tells you what cannot be restored before you confirm.
+- Only the project's files are restored. A sent message, a database or a file changed elsewhere is not.
 
-In the settings, choose the characters (office team or Christmas elves) and the theme (graphite, paper, forest or Christmas). In December, Deskterity offers the elves once. The pose always tells the real state, and the clothes keep the colour of the AI. The theme can follow the one of the computer, the text has four sizes, and "Keep everything still" stops all the movements. The system setting that reduces motion is respected.
+### Versions
 
-## What is real
+A version saves the whole project as it is now. It is a [Git](https://git-scm.com) commit, so any other Git tool can read it. Git must be installed.
 
-- Agents, helpers, files, commands, questions, permission requests and quotas come from the programs.
-- Tokens, quotas and the kind of account come from the programs. Prices are estimates at the public price of each model (`shared/prices.ts`), not an invoice.
-- Everything else is what really happens.
+Open **Versions** at the bottom of the list, or press **Alt+G**.
 
-## Safety
+- **Save:** review the changes line by line, choose the files, describe the changes and save. **Write with the AI** asks a light model to suggest the description.
+- **Sensitive files:** a file that may contain a key or a password is left out until you select it yourself, and is not shown to the AI that writes the description. **Never keep** adds a file to `.gitignore`.
+- **Put back as before** removes the changes made to a file. They are set aside, and **Bring the changes back** restores them until you save another version.
+- **Come back to this version** restores the files of an older version, as changes that you can save or not. You can also undo the last version, as long as it has not been sent.
+- **Send** and **Get** exchange versions with GitHub, GitLab or any other address. Git handles the sign-in, and Deskterity never sees it. On GitHub, you can open a pull request from the same menu.
+- **Conflicts:** if both sides changed the same lines, nothing is modified, and you can ask an AI to merge them. Deskterity never overwrites what is online.
 
-- The server only listens on `127.0.0.1`, and only accepts the page opened with the key of its launch.
-- The access from a phone is off until you turn it on. It is a second door (`server/phones.ts`, port 5317).
-  A code works once, for ten minutes. Each phone then has its own secret, of which only a fingerprint is saved.
-  A phone may only send the messages listed in `server/rights.ts`: it cannot widen its own permissions, nor read keys or settings.
-- A console can do everything that you can: it only opens in front of the computer, in the folder of a project that is in the list. A phone can neither open one nor see what is written there.
-- To look at the versions of a project starts no program that this project chose. To save and send runs its own checks (hooks), as Git does everywhere. A `git.exe` lying in a project is never started (`server/git-program.ts`).
-- At home, that door answers the devices of the same network, and the page is not encrypted between the phone and the computer: only use it on a Wi-Fi you trust.
-- Anywhere, nothing listens on the network, and nothing is public on the internet. A small program (`anywhere`, in Go) joins your private Tailscale network, encrypted from end to end, and only leads to the door of the phones.
-  - It turns away every device that you did not sign in yourself, before Deskterity hears of it: other people of a shared account, devices lent to you, servers.
-  - It is built without the parts of Tailscale that can make a computer public, listen on the local network, send journals, change files or obey a remote administrator. It does not build with them.
-  - Its identity is in `.deskterity/anywhere`. "Disconnect" makes it worthless, then deletes it.
-  - Whoever takes your Tailscale account could knock at the door, but still needs a code shown on your computer: protect that account with two-step verification.
-  - The fixes of Tailscale arrive with the updates of Deskterity.
-- By default, an agent works freely in the folder of its project, and not elsewhere (see Permissions).
-  "Always allow" lasts for one conversation. In the other modes, each program applies its own rules.
-- Claude Code settings in the project folder are not loaded, so a folder cannot give itself permissions.
-  Its `AGENTS.md` or `CLAUDE.md` is given to the AIs as advice of the project, never as a permission.
-- The keys of your tools, and the address of the page while Deskterity runs, are files in clear text in `.deskterity`.
-  Another program that runs under your account could read them, as with most tools for developers.
-- A damaged file is never written over: it is kept under another name, and Deskterity tells you.
-- Conversations are saved on your computer, in `.deskterity` in your home folder. Deskterity itself
-  only talks to the tools you connect and to the links of the media they give; each AI program talks to
-  its own service as usual. Once a week at most, or once a day when a new model has no price, it also reads the
-  public list of prices of [models.dev](https://models.dev), without sending anything about you or your work.
-- To count your quotas in money, Deskterity reads the numbers of tokens in the files of Claude Code and Codex
-  (`server/spending.ts`). It keeps none of their text, and never changes these files.
+Versions never change a project's files while an agent is working there. From a phone, you can look, save and send. Everything else is done on the computer.
 
-## Code
+### Separate copies
 
-| Folder     | Role                                                             |
-| ---------- | ---------------------------------------------------------------- |
-| `shared`   | Messages between the page and the server, checked on arrival     |
-| `server`   | Runs the AIs (`drivers`), follows their work, saves everything   |
-| `web`      | The page: workshop, screens, questions, chat, French and English |
-| `anywhere` | The private access from anywhere (Go), started by the server     |
-| `tests`    | Automatic tests                                                  |
+Two agents working in the same folder can change the same files. To avoid that, a conversation can work in its own copy of the project: a [Git worktree](https://git-scm.com/docs/git-worktree), on its own `deskterity/…` branch.
 
-`npm run check` verifies types, runs the tests and builds the page. With [Go](https://go.dev/dl), `npm run anywhere`
-builds the program of the private access, and `npm run anywhere:test` tests it on a network of its own. Without that program, "Anywhere" is not offered.
+- **Where to work**, under a new request, lets you choose. By default, a copy is used when an agent is already working in the project. Change this in **Settings**, **During the work** (`copies: busy | always | never`).
+- **A copy starts from the last saved version,** so the project needs at least one. Unsaved changes are not included, and the page tells you how many there are. `.env` files are copied, along with anything listed in `.worktreeinclude`. Installed packages are not: the agent installs them if it needs them.
+- **Add to the project** saves the work and merges it into the project's current branch. If there is a conflict, or unsaved changes in the same files, the project stays as it is and the page explains why. **Ask the agent** lets the agent merge both in its copy. A file that looks like it contains a password is never added automatically.
+- **Go back to the project**, in **Manage**, removes the copy. Work that was not added stays in its branch. **Throw the copy away** deletes that work for good, after asking you.
+- When you delete a conversation, its copy is removed ten minutes later. Its work stays in the branch.
 
-| Variable                | Use                                                      |
+Copies are kept in `~/.deskterity/copies`, or in `.deskterity-copies` next to the project if it is on another drive.
+
+### Terminal
+
+Open **Terminal** at the bottom of the list, or press **Alt+T**, for a real terminal in the project's folder. On Windows, choose between PowerShell, CMD, Git Bash and WSL in expert mode. Elsewhere, it is your usual shell.
+
+- You can keep several open side by side, and each project finds its own again. A green dot means that a program is running.
+- **Show to the AI** attaches the selected text, or the last lines, to your message. Until then, no AI can see a terminal, and none can type in one.
+- Pasting several lines asks for confirmation, because each line runs at once.
+- A terminal stays open when the page reloads. It stops with Deskterity, along with everything running in it.
+
+### Finding your way
+
+- **Ctrl+K** (Cmd+K on a Mac) searches actions, projects and every word of every conversation. The settings list all the shortcuts.
+- **Manage** lets you pin, archive or duplicate a conversation, or export it as a Markdown file. A deletion can be undone for a short time.
+- **Import conversations**, in the settings, brings in what you did with Claude Code and Codex in other apps, such as T3 Code. You choose which ones. The original files are only read: the AI continues in a copy, so the first app keeps its conversation unchanged. Your first message makes the AI read everything again, and **Only read the end again** uses less quota.
+- **Open** a changed file in VS Code, Cursor, Windsurf or Zed, or show it in its folder. Deskterity never opens a file with its default program, because a script written by an AI would run.
+
+### Schedule
+
+Write a request as usual, then choose **Schedule** next to the start button. It can run once, every day, on certain days or every few hours. The result appears in the list like any other conversation.
+
+- The computer must be on and Deskterity must be running, with or without its window. It stays in the background while a request is scheduled.
+- **Start Deskterity with Windows** starts it without a window. It stops after two minutes if nothing is scheduled.
+- If a run is missed by less than a day, it runs once when Deskterity starts. If it is missed by more, you are only told about it.
+- A request does not start again while its previous run is unfinished. If you have read the previous result, it is archived at the next run.
+- With Auto, the AI is chosen again for each run.
+
+### While agents work
+
+- **Notifications** tell you when an agent has finished or needs an answer, if the window is not in front. They are off until you allow them.
+- **Sounds:** a few notes for the same events. Off by default.
+- **Resume** (`resume: true`, on by default) continues work that was interrupted when Deskterity or the computer stopped. The AI first checks what is already done. After a day, or three times in a row, Deskterity waits for your click instead.
+- **Awake** (`awake: true`) prevents the computer from sleeping while an agent works, on Windows and macOS. Closing a laptop still puts it to sleep.
+
+### From your phone
+
+Open **Settings**, then **Phone**. Turn on access and scan the code with your phone's camera: Deskterity opens in its browser.
+
+- **At home:** the phone must be on the same Wi-Fi as the computer. There is nothing to install.
+- **Anywhere:** this uses [Tailscale](https://tailscale.com), which is free for personal use. The computer's part is already in Deskterity: click **Sign in**. On the phone, install the Tailscale app and sign in with the same account. The first connection can take two minutes. Tailscale may ask you to sign in again after about six months. If you run Deskterity from its source code, build this part first with [Go](https://go.dev/dl) and `npm run anywhere`.
+
+Only one of the two can be on at a time. If you switch, scan the new code.
+
+| From the phone                                                                                                        | Only on the computer                                                                                                                         |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Read conversations, start or schedule a request, answer agents and their permission requests, stop them, undo changes | Settings, accounts, tools, instructions, terminals, opening a folder, "Allow everything", live pages, the dictation button and notifications |
+
+The computer must be on and awake. **Remove** disconnects a phone immediately. If the computer's address changes, scan a new code.
+
+### Usage
+
+**Your quotas** has a card for each AI, or for each account if you have several:
+
+- **What is left** of the five-hour and weekly quotas, and an estimate of what they are worth. The estimate divides the public price of the work done by the share of the quota it used. Below 3%, nothing is shown, because it would only be a guess.
+- **The last 30 days:** what the work would have cost with the API, what your subscription costs, and the difference. Choose your plan, or type what you pay (`plans:`, in US dollars a month).
+- Claude Code and Codex count all their work on this computer, in every app. For Gemini, only the work done in Deskterity is known. Work done on a website or another computer is never counted, so a quota may be worth more than shown.
+
+**In Deskterity** shows a conversation, a project or everything, for each AI and model:
+
+- **With the API:** the price of all the work at public prices. If a model has no known price, it is named instead of guessed.
+- **To pay:** an estimate of what your API keys will be charged. The rest is covered by your subscriptions.
+- **Tokens:** read, read again from the cache, and written.
+- **Quota used:** the share of the five-hour quota that a conversation used. Work done elsewhere at the same time may add to it.
+
+Tokens, quotas and account types come from the programs themselves. Prices are estimates, not invoices.
+
+### Look and layout
+
+- **Layout** shows a small plan of the window. Drag the projects, the messages or the agents to any side, or choose one of six ready-made layouts.
+- **Drag the lines** between the zones to resize them. Double-click a line to restore its default size.
+- **Characters:** office team or Christmas elves.
+- **Themes:** graphite, paper, forest or Christmas. The theme can follow your computer's.
+- **Comfort:** four text sizes, and **Keep everything still** to stop all movement. Your system's reduced-motion setting is respected.
+
+---
+
+## Reference
+
+### Configuration file
+
+Everything can be set in the settings, or in `config.yaml`, in the `.deskterity` folder of your home folder. You can export it and import it on another computer.
+
+```yaml
+version: 1
+choice: auto # auto: an AI for each kind of work. default: always the same one
+approvals: auto # auto, edits, ask, plan or all
+effort: auto # auto, low, medium, high, xhigh, max or ultra: each model uses its closest level
+models: # provider/model. Only "default" is required
+  default: claude/sonnet
+  review: codex/default
+  quick: gemini/default
+fallbacks: [claude, codex, gemini] # used when an AI is missing or out of quota
+tools: # MCP servers
+  notes:
+    url: https://mcp.example.com/mcp
+```
+
+The file that Deskterity writes explains every option in its comments.
+
+### Environment variables
+
+| Variable                | Purpose                                                  |
 | ----------------------- | -------------------------------------------------------- |
-| `DESKTERITY_CLAUDE`     | Path of Claude Code, when it is not found                |
-| `DESKTERITY_CODEX`      | Path of Codex, when it is not found                      |
-| `DESKTERITY_GEMINI`     | Path of Antigravity (`agy`), when it is not found        |
-| `DESKTERITY_PORT`       | Local port, 4317 by default                              |
-| `DESKTERITY_HOME`       | Where conversations are saved                            |
+| `DESKTERITY_CLAUDE`     | Path to Claude Code, if it is not found                  |
+| `DESKTERITY_CODEX`      | Path to Codex, if it is not found                        |
+| `DESKTERITY_GEMINI`     | Path to Antigravity (`agy`), if it is not found          |
+| `DESKTERITY_PORT`       | Local port, `4317` by default                            |
+| `DESKTERITY_HOME`       | Where conversations and settings are saved               |
+| `DESKTERITY_PROJECTS`   | Where new projects are created                           |
 | `DESKTERITY_OLLAMA`     | Address of Ollama, `http://127.0.0.1:11434` by default   |
 | `DESKTERITY_LMSTUDIO`   | Address of LM Studio, `http://127.0.0.1:1234` by default |
 | `DESKTERITY_LOCAL_URL`  | Address of another local server                          |
-| `DESKTERITY_PROJECTS`   | Where new projects are created                           |
 | `DESKTERITY_MAX_BUDGET` | Estimated dollars after which a Claude agent must stop   |
 
-## Your accounts
+### Security and privacy
 
-Deskterity starts the programs that you installed and signed in to yourself. It has no login of its
-own, and never reads or stores the credentials of these programs. The keys and logins of the tools you
-connect are another matter: they stay on your computer, as explained in Tools.
+To report a vulnerability, see [SECURITY.md](../SECURITY.md).
 
-These programs keep the conversations too. The apps of their makers may list them: ChatGPT and Claude
-Code then show the title that they have in Deskterity. Deleting one in Deskterity leaves it there.
+**Your data**
 
-Anthropic's [terms](https://code.claude.com/docs/en/legal-and-compliance) do not let other products
-offer claude.ai login, or route requests through a subscription on behalf of their users. They do not
-clearly settle the case of a local app like this one. An API key is the method they recommend to
-developers. One person reported losing their access to Antigravity after using it
-through another tool. Deskterity starts the official program of Google instead of taking its place, but nobody can promise that it makes a
-difference: Gemini here is at your own risk.
+- Conversations and settings are saved on your computer, in `.deskterity` in your home folder.
+- Deskterity itself only contacts the tools you connect and the links to the media they return. Each AI program talks to its own service, as usual.
+- It also reads the public price list of [models.dev](https://models.dev), once a week at most, or once a day when a new model has no price. It sends nothing about you or your work.
+- To estimate costs, Deskterity reads token counts in the files of Claude Code and Codex. It keeps none of their text, and never changes those files.
+- Tool keys, and the address of the page while Deskterity runs, are stored in plain text in `.deskterity`. Another program running under your account could read them, as with most developer tools.
+- A damaged file is never overwritten. It is kept under another name, and Deskterity tells you.
 
-### Several accounts for one AI
+**The computer**
 
-Settings, "My AIs", "Add an account": the official program of Claude Code or Codex signs in by itself, in a console
-that Deskterity shows. Deskterity never sees the password. The account you already had stays where it is; each other
-one has a folder of its own in `.deskterity/ai-accounts`, with its sign-in: do not share it. New conversations take the
-account you selected, and each conversation can change it next to the model: the new account receives what was said.
-Quotas and costs are shown for each account.
+- The server only listens on `127.0.0.1`, and only accepts the page that was opened with the key of the current launch.
+- By default, agents work freely inside the project folder, and not outside it. "Always allow" lasts for one conversation. See [Permissions](#permissions).
+- Claude Code settings found in a project folder are not loaded, so a folder cannot give itself permissions. Its `AGENTS.md` or `CLAUDE.md` is passed on as advice, never as a permission.
+- A terminal can do everything you can. It only opens on the computer, in the folder of a project on the list.
+- Looking at a project's versions never starts a program chosen by that project. Saving and sending run its Git hooks, as Git does everywhere. A `git.exe` file inside a project is never started.
 
-Deskterity never changes accounts by itself, not even when a quota is empty. Gemini only has one: the Antigravity CLI
-keeps a single sign-in per computer.
+**Phone access**
 
-Deskterity is an independent project, not affiliated with Anthropic, OpenAI or Google. MIT license.
+- It is off until you turn it on, and uses a separate port (5317).
+- A code works once, for ten minutes. Each phone then has its own secret, and Deskterity only keeps a fingerprint of it.
+- A phone can only send the messages listed in `server/rights.ts`. It cannot extend its own permissions, read keys or settings, or see a terminal.
+- **At home,** devices on the same network can reach that port, and the connection between the phone and the computer is not encrypted. Only use it on a Wi-Fi network you trust.
+- **Anywhere,** nothing listens on your local network and nothing is public on the internet. A small program, written in Go, joins your private Tailscale network, which is encrypted end to end. It only leads to the phone access.
+  - It rejects every device that you did not sign in yourself: other people on a shared account, devices shared with you, and servers.
+  - It is built without the parts of Tailscale that can expose a computer publicly, listen on the local network, send logs, change files or obey a remote administrator.
+  - Its identity is in `.deskterity/anywhere`. **Disconnect** invalidates it, then deletes it.
+  - Someone who took over your Tailscale account would still need a code shown on your computer. Protect that account with two-step verification.
+  - Tailscale's security fixes arrive with Deskterity's updates.

@@ -58,11 +58,15 @@ afterAll(async () => {
   await rm(folder, { recursive: true, force: true });
 });
 
-const say = async (message: object): Promise<ServerMessage[]> => {
+const say = async (message: Record<string, unknown>): Promise<ServerMessage[]> => {
   received = [];
   await app.receive(JSON.stringify(message), (answer) => received.push(answer));
-  // The local AIs of this computer may be announced at any time.
-  return received.filter(({ type }) => type !== 'provider');
+  // The local AIs of this computer, and the conversations of the tests before, speak at any time.
+  const about = message.conversationId;
+  return received.filter((answer) => {
+    if (answer.type !== 'conversation') return answer.type !== 'provider';
+    return about === undefined ? answer.created : answer.conversation.id === about;
+  });
 };
 const ask = (project: object, text: string): Promise<ServerMessage[]> =>
   say({

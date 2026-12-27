@@ -1,21 +1,30 @@
 {
   "name": "deskterity",
   "version": "0.7.0",
+  "description": "Watch your AI agents work: Claude, GPT, Gemini and local models, each at its own desk.",
   "private": true,
   "license": "MIT",
+  "homepage": "https://github.com/Spinouze/deskterity#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Spinouze/deskterity.git"
+  },
+  "bugs": "https://github.com/Spinouze/deskterity/issues",
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "dev": "vite build && node server/index.ts",
+    "dev": "vite build && node server/index.ts --open",
     "build": "vite build",
-    "start": "node server/index.ts",
+    "start": "node server/index.ts --open",
     "app": "vite build && node server/index.ts --window",
     "shortcut": "vite build && node server/shortcut.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "check": "npm run typecheck && npm run test && npm run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run typecheck && npm run test && npm run build",
     "live": "tsc --noEmit && node live/publish.ts",
     "live:shortcut": "node server/shortcut.ts --test",
     "installer": "node installer/build.ts",
