@@ -6,6 +6,7 @@ import { z } from 'zod';
 import {
   abilityOf,
   hasSeveral,
+  type Installable,
   MAIN_ACCOUNT,
   toLevels,
   type Account,
@@ -25,6 +26,7 @@ import { acpDriver } from './drivers/acp.ts';
 import { askClaude, claudeDriver } from './drivers/claude.ts';
 import { codexDriver } from './drivers/codex.ts';
 import { LocalAi } from './local.ts';
+import { commandFor } from './newcomers.ts';
 import { parseAntigravityQuota, parseCodexPlan, parseCodexQuota } from './quota.ts';
 import { RpcProcess } from './rpc.ts';
 
@@ -70,6 +72,7 @@ export function note(
     if (isIn !== undefined) own.isIn = isIn;
     if (email !== undefined) own.email = email;
   }
+  if (!own && isIn !== undefined) info.isOut = isIn === false;
   if (!own || id === info.account) Object.assign(info, news);
 }
 export interface LocalProvider extends Provider {
@@ -207,7 +210,15 @@ async function readAntigravityQuota(command: string): Promise<Quota | null> {
   }
 }
 
+/** An older version does not know this question: only a clear no counts. */
+export const isSignedOut = (command: string, args = ['login', '--status']): Promise<boolean> =>
+  ask(command, args).then(
+    () => false,
+    (error: { code?: unknown }) => error.code === 1,
+  );
+
 async function discoverAntigravity(command: string): Promise<Discovery> {
+  if (await isSignedOut(command)) return { models: [], quota: null, isIn: false };
   const [models, quota] = await Promise.all([
     ask(command, ['models']),
     readAntigravityQuota(command),
@@ -216,7 +227,7 @@ async function discoverAntigravity(command: string): Promise<Discovery> {
 }
 
 interface Setup {
-  id: ProviderId;
+  id: Installable;
   program: string;
   start: (command: string, around: Around) => StartDriver;
   /** False when something else than the program is still missing. */
@@ -235,6 +246,7 @@ function createProvider(setup: Setup): Provider {
     isFound: find() !== null && (isReady?.() ?? true),
     models: [],
     quota: null,
+    installs: commandFor(id),
   };
   const startAs =
     (account: string): StartDriver =>

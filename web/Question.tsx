@@ -183,6 +183,7 @@ function PermissionForm({ pending, folder, canRelax, onDecide }: PermissionFormP
     <>
       <h2>{wish}</h2>
       {note && <blockquote>{note}</blockquote>}
+      {pending.isFirst && <p>{t('firstRun')}</p>}
       {isReading && <p>{t('onlyLooks')}</p>}
       {replaces && <p className="loses">{t('replaces')}</p>}
       {purposes.includes('discard') && <p className="loses">{t('discards')}</p>}
@@ -213,7 +214,6 @@ function PermissionForm({ pending, folder, canRelax, onDecide }: PermissionFormP
           )}
         </details>
       )}
-      {pending.isFirst && <p className="hint">{t('firstRun')}</p>}
       {kind === 'setup' && <p className="hint">{t(isAway ? 'onComputerOnly' : 'setupTrust')}</p>}
       {isDoubtful && <p className="hint">{t('commandHelp')}</p>}
       {reason !== null ? (
@@ -247,7 +247,7 @@ function PermissionForm({ pending, folder, canRelax, onDecide }: PermissionFormP
             disabled={isSent || isAway}
             onClick={() => once(() => onDecide('once'))}
           >
-            {t(pending.canRemember ? 'allowOnce' : 'allow')}
+            {t(pending.isFirst ? 'allowHere' : pending.canRemember ? 'allowOnce' : 'allow')}
           </button>
           <button
             className="button"

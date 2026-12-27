@@ -192,9 +192,14 @@ interface Terminal {
   isAsked: boolean;
   quiet: NodeJS.Timeout | null;
   lookedAt: number;
-  signIn?: TerminalInfo['signIn'];
+  errand: Errand;
   onEnd?: (() => void) | undefined;
 }
+
+/** What Deskterity started it for. Empty for a console that the person opened. */
+type Errand = Pick<TerminalInfo, 'signIn' | 'setUp'>;
+const isErrand = ({ signIn, setUp }: Errand): boolean =>
+  signIn !== undefined || setUp !== undefined;
 
 /** The program of an AI, that only runs to sign in to an account. */
 interface SignIn {
@@ -205,6 +210,13 @@ interface SignIn {
   env: NodeJS.ProcessEnv;
   /** It is over, well or not. Not called when its account leaves, or when Deskterity stops. */
   onEnd: () => void;
+}
+
+/** An AI that is installed, or that signs in for the first time. */
+interface SetUp extends Omit<SignIn, 'who' | 'onEnd'> {
+  who: Pick<NonNullable<TerminalInfo['setUp']>, 'provider' | 'step'>;
+  /** Tells whether it worked. */
+  onEnd: (exitCode: number) => Promise<boolean>;
 }
 
 type Send = (message: ServerMessage) => void;
@@ -239,13 +251,13 @@ export class Terminals {
   get state(): TerminalsState {
     return {
       shells: this.shells.map(({ id, name }) => ({ id, name })),
-      list: [...this.terminals.values()].map(({ id, folder, number, kind, isBusy, signIn }) => ({
+      list: [...this.terminals.values()].map(({ id, folder, number, kind, isBusy, errand }) => ({
         id,
         folder,
         number,
         shell: kind.name,
         isBusy,
-        ...(signIn ? { signIn } : {}),
+        ...errand,
       })),
     };
   }
@@ -274,6 +286,8 @@ export class Terminals {
         return undefined;
       }
       case 'terminal-write':
+        // It is over, and only stays to be read.
+        if (terminal.errand.setUp?.hasWorked !== undefined) return undefined;
         terminal.pty.write(message.text);
         if (/[\r\n]/.test(message.text)) terminal.isAsked = true;
         return undefined;
@@ -312,12 +326,41 @@ export class Terminals {
     this.leaveSignIn(who);
     const name = path.basename(file, '.exe');
     const kind: Kind = { id: 'sign-in', name, file, args, own: null };
-    return this.begin(kind, { folder, env, columns: 100, rows: 24, signIn: who, onEnd }, send);
+    const size = { columns: 100, rows: 24 };
+    return this.begin(kind, { folder, env, ...size, errand: { signIn: who }, onEnd }, send);
+  }
+
+  /**
+   * Installs an AI, or lets it sign in for the first time. What it wrote can still be read when it
+   * is over: when it does not work, the reason is there.
+   */
+  async setUp(
+    { who, file, args, folder, env, onEnd }: SetUp,
+    send: Send,
+  ): Promise<ErrorCode | undefined> {
+    for (const terminal of [...this.terminals.values()]) {
+      const { setUp } = terminal.errand;
+      if (setUp?.provider !== who.provider) continue;
+      // Asked twice: the first one goes on.
+      if (setUp.hasWorked === undefined) return undefined;
+      this.stop(terminal);
+    }
+    const name = path.basename(file, '.exe');
+    const kind: Kind = { id: 'set-up', name, file, args, own: null };
+    const size = { columns: 100, rows: 24 };
+    const onExit = (terminal: Terminal, exitCode: number): void => {
+      terminal.isBusy = false;
+      void onEnd(exitCode).then((hasWorked) => {
+        terminal.errand = { setUp: { ...who, hasWorked } };
+        this.onChange();
+      });
+    };
+    return this.begin(kind, { folder, env, ...size, errand: { setUp: who }, onExit }, send);
   }
 
   leaveSignIn({ provider, account }: SignIn['who']): void {
     for (const terminal of [...this.terminals.values()]) {
-      const { signIn } = terminal;
+      const { signIn } = terminal.errand;
       if (signIn?.provider !== provider || signIn.account !== account) continue;
       delete terminal.onEnd;
       this.stop(terminal);
@@ -340,15 +383,18 @@ export class Terminals {
       columns,
       rows,
       env,
-      signIn,
+      errand = {},
       onEnd,
+      onExit = (terminal) => this.stop(terminal),
     }: {
       folder: string;
       columns: number;
       rows: number;
       env: NodeJS.ProcessEnv;
-      signIn?: SignIn['who'];
+      errand?: Errand;
       onEnd?: () => void;
+      /** Its program ended by itself. */
+      onExit?: (terminal: Terminal, exitCode: number) => void;
     },
     send: Send,
   ): Promise<ErrorCode | undefined> {
@@ -379,8 +425,8 @@ export class Terminals {
       shown: new Shown(),
       readers: new Map(),
       // It is all that runs there, until its end.
-      isBusy: signIn !== undefined,
-      ...(signIn ? { signIn } : {}),
+      isBusy: isErrand(errand),
+      errand,
       onEnd,
       isAsked: false,
       quiet: null,
@@ -398,14 +444,14 @@ export class Terminals {
       }
       terminal.shown.add(rest);
       for (const reader of terminal.readers.keys()) this.tell(terminal, reader);
-      if (!signIn && (terminal.isAsked || terminal.isBusy)) this.watch(terminal);
+      if (!isErrand(errand) && (terminal.isAsked || terminal.isBusy)) this.watch(terminal);
     });
     pty.onExit(({ exitCode }) => {
       if (!this.terminals.has(terminal.id)) return;
-      if (!signIn && exitCode !== 0 && Date.now() - openedAt < TOO_SOON_MS) {
+      if (!isErrand(errand) && exitCode !== 0 && Date.now() - openedAt < TOO_SOON_MS) {
         send({ type: 'error', code: 'terminal-refused' });
       }
-      this.stop(terminal);
+      onExit(terminal, exitCode);
     });
     this.onChange();
     send({ type: 'terminal-opened', terminalId: terminal.id });

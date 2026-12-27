@@ -343,6 +343,10 @@ export interface ProviderInfo extends Ability {
   account?: string;
   /** Only for the AIs of this computer. */
   local?: LocalState & { hasEngine: boolean };
+  /** Its program is here, but nobody is signed in. Only for an AI without a list of accounts. */
+  isOut?: boolean;
+  /** The official command that installs it, for this computer. */
+  installs?: string;
   /** Only for the open models that are too large for a computer. */
   online?: OnlineState & { hasEngine: boolean };
 }
@@ -779,6 +783,17 @@ const accountMessages = [
 ] as const;
 export type AccountMessage = z.infer<(typeof accountMessages)[number]>;
 
+/** The AIs whose maker gives one command to install them. */
+export const INSTALLABLE = ['claude', 'codex', 'gemini'] as const;
+export type Installable = (typeof INSTALLABLE)[number];
+/** The first steps with an AI: its program, then the account of the person. */
+const setUpMessage = z.strictObject({
+  type: z.literal('set-up'),
+  provider: z.enum(INSTALLABLE),
+  step: z.enum(['install', 'sign-in']),
+});
+export type SetUpMessage = z.infer<typeof setUpMessage>;
+
 /** What starts a conversation, now or later. */
 export const requestSchema = z.strictObject({
   /** A known project, or the name of a new one, that may be left empty. */
@@ -873,6 +888,8 @@ export interface TerminalInfo {
   isBusy: boolean;
   /** The program of an AI signs in there. It is shown with its account. */
   signIn?: { provider: Several; account: string };
+  /** An AI is installed there, or signs in for the first time. It stays readable once it is over. */
+  setUp?: Pick<SetUpMessage, 'provider' | 'step'> & { hasWorked?: boolean };
 }
 export interface TerminalsState {
   /** The first one is the usual one. */
@@ -1050,6 +1067,7 @@ export const clientMessage = z.discriminatedUnion('type', [
   ...terminalMessages,
   ...gitMessages,
   ...accountMessages,
+  setUpMessage,
   requestSchema.extend({ type: z.literal('create') }),
   /** The same request, but it leaves by itself later. */
   z.strictObject({ type: z.literal('schedule'), request: requestSchema, when: whenSchema }),

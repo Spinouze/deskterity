@@ -21,8 +21,11 @@ const SVG = '<svg xmlns="http://www.w3.org/2000/svg"/>';
 let home: string;
 let project: string;
 let media: MediaStore;
+/** Before any file was made. A busy computer may take long between two steps. */
+let start = 0;
 
 beforeAll(async () => {
+  start = Date.now();
   home = await mkdtemp(path.join(os.tmpdir(), 'deskterity-'));
   project = path.join(home, 'my project');
   await mkdir(project);
@@ -114,12 +117,10 @@ describe('media of an action', () => {
       image,
     );
     const absolute = path.join(project, 'logo é.svg');
-    expect(await media.collect(activity({ lines: [line(`Saved: ${absolute}`)] }), project)).toEqual(
-      image,
-    );
-    expect(await media.collect(activity({ title: 'draw -o "logo é.svg"' }), project)).toEqual(
-      image,
-    );
+    const saved = activity({ at: start, lines: [line(`Saved: ${absolute}`)] });
+    expect(await media.collect(saved, project)).toEqual(image);
+    const drawn = activity({ at: start, title: 'draw -o "logo é.svg"' });
+    expect(await media.collect(drawn, project)).toEqual(image);
   });
 
   it('shows a picture that a command copied, even when it keeps its former date', async () => {

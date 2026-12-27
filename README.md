@@ -38,7 +38,7 @@ The interface is available in English and French.
 
 ## Getting started
 
-You need [Node.js](https://nodejs.org) 24 or later, and at least one of these, installed and signed in:
+You need [Node.js](https://nodejs.org) 24 or later, and at least one of these AIs. If you have none yet, Deskterity helps you install one and sign in:
 
 - [Claude Code](https://code.claude.com/docs)
 - [Codex](https://developers.openai.com/codex), also needed to run local models

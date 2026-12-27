@@ -753,7 +753,8 @@ export class Session {
       ...shown,
       ...(replaces ? { replaces: true as const } : {}),
       ...(isFirst ? { isFirst: true as const } : {}),
-      canRemember,
+      // This answer already counts for all of them.
+      canRemember: canRemember && !isFirst,
     };
     const reply = await this.ask(pending, signal);
     if (reply?.type !== 'decide' || reply.decision === 'judge') return 'cancelled';

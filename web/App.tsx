@@ -149,7 +149,11 @@ export function App() {
     return <p className="starting">{ERROR['not-from-phone'][language]}</p>;
   }
   if (state.ready && config === null) {
-    return <Setup providers={state.providers} settings={state.settings} send={send} />;
+    return (
+      <Surroundings state={state} onErrorSeen={clearError}>
+        <Setup providers={state.providers} settings={state.settings} send={send} />
+      </Surroundings>
+    );
   }
 
   return (

@@ -13,9 +13,13 @@ import {
 import { PROVIDER } from './i18n.ts';
 import { usePreferences } from './preferences.tsx';
 
-/** The programs that sign in now. Null where no account can be added: on a phone, or at the start. */
+/** The AIs that sign in or are installed now. Null where none can be: on a phone. */
 export const SignInsContext = createContext<TerminalInfo[] | null>(null);
 export const useSignIns = (): TerminalInfo[] | null => useContext(SignInsContext);
+
+/** Its program is here, but it waits for the person at the door. */
+export const isSignedOut = ({ isOut, accounts }: ProviderInfo): boolean =>
+  isOut === true || (accounts?.every(({ isIn }) => isIn === false) ?? false);
 
 /** Those that can work. With a single one, there is nothing to choose. */
 export function choicesOf(provider: ProviderInfo | undefined): Account[] {

@@ -17,8 +17,8 @@ export function Surroundings({ state, onErrorSeen, children }: SurroundingsProps
   const { online, error, terminals } = state;
   const trouble =
     online && error === null ? null : { code: online ? error : null, onClose: onErrorSeen };
-  // A program that signs in is shown with its account, not among the consoles of the person.
-  const signIns = terminals?.list.filter(({ signIn }) => signIn) ?? null;
+  // These are shown with their AI, not among the consoles of the person.
+  const signIns = terminals?.list.filter(({ signIn, setUp }) => signIn ?? setUp) ?? null;
   return (
     <TroubleContext value={trouble}>
       <OnPhoneContext value={state.isPhone}>

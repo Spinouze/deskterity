@@ -195,7 +195,7 @@ describe('a session', () => {
     const wish = { kind: 'run' as const, title: 'node a.js', lines: [], usual: 'runs' as const };
     const reply = (session: Session, decision: 'once' | 'refuse'): void => {
       const [pending] = session.log.conversation.pending;
-      expect(pending).toMatchObject({ isFirst: true });
+      expect(pending).toMatchObject({ isFirst: true, canRemember: false });
       const conversationId = session.log.conversation.id;
       session.reply({ type: 'decide', conversationId, pendingId: pending?.id ?? '', decision });
     };

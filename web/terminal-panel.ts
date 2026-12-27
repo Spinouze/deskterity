@@ -29,8 +29,8 @@ export function useConsoles(state: ServerState, draftId: string): Consoles {
   const isOpen = kept !== null;
   const setIsOpen = (next: boolean): void => setKept(next ? '1' : null);
   return {
-    // Those that sign in are shown with their account.
-    list: state.terminals?.list.filter(({ signIn }) => !signIn) ?? [],
+    // Those that sign in or install an AI are shown with it.
+    list: state.terminals?.list.filter(({ signIn, setUp }) => !signIn && !setUp) ?? [],
     isOpen,
     setIsOpen,
     onKey: () => {

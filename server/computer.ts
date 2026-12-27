@@ -50,10 +50,14 @@ function findScript(name: string, folders: string[]): string | null {
 export function findProgram(name: string, chosen?: string): string | null {
   const file = isWindows ? `${name}.exe` : name;
   const { LOCALAPPDATA } = process.env;
+  // Where the official installers put them: a new one is not in the PATH of a running program.
   const folders = [
     path.join(os.homedir(), '.local', 'bin'),
     ...(LOCALAPPDATA ? [path.join(LOCALAPPDATA, name, 'bin')] : []),
     ...(process.env.PATH ?? '').split(path.delimiter).filter(Boolean),
+    ...(LOCALAPPDATA && name === 'codex'
+      ? [path.join(LOCALAPPDATA, 'Programs', 'OpenAI', 'Codex', 'bin')]
+      : []),
   ];
   const candidates = [...(chosen ? [chosen] : []), ...folders.map((f) => path.join(f, file))];
   const found = candidates.find((candidate) => existsSync(candidate));

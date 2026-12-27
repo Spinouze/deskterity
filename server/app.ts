@@ -42,6 +42,7 @@ import { isMedia, type MediaTask } from '../shared/services.ts';
 import { type Accounts } from './accounts.ts';
 import { adviseTeam, askOnce } from './advisor.ts';
 import { AccountDesk } from './account-desk.ts';
+import { Newcomers } from './newcomers.ts';
 import { answerGuide } from './answers.ts';
 import { fileIn, openFile } from './files.ts';
 import { apartGuide, readNotes, wishesGuide } from './wishes.ts';
@@ -210,6 +211,7 @@ export class App {
   private readonly machine: Machine;
   private readonly settings: SettingsDesk;
   private readonly accounts: AccountDesk;
+  private readonly newcomers: Newcomers;
   private readonly planner: Planner | null;
   readonly launcher: Launcher;
   /** All the choices of the person, once there are some. */
@@ -265,6 +267,11 @@ export class App {
       pages,
       choices,
       use: (settings) => this.use(settings),
+    });
+    this.newcomers = new Newcomers({
+      ...options,
+      workforce,
+      discover: (only) => this.discover(only),
     });
     this.accounts = new AccountDesk({
       ...options,
@@ -689,6 +696,7 @@ export class App {
     if (isForTerminals(message)) return this.useTerminals(message, send);
     if (isForGit(message)) return this.useGit(message, send);
     if (isAboutAccounts(message)) return this.accounts.receive(message, send);
+    if (message.type === 'set-up') return this.newcomers.receive(message, send);
     if (isAboutPlans(message))
       return this.planner ? this.planner.receive(message) : 'invalid-request';
     if (isAboutPlaces(message)) return this.places.receive(message, send);

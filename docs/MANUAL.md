@@ -46,7 +46,7 @@ Everything Deskterity does, in detail. New here? Start with the [front page](../
 
 ### Install
 
-You need [Node.js](https://nodejs.org) 24 or later and at least one of these, installed and signed in:
+You need [Node.js](https://nodejs.org) 24 or later and at least one of these AIs:
 
 - Claude Code
 - Codex
@@ -57,6 +57,8 @@ You need [Node.js](https://nodejs.org) 24 or later and at least one of these, in
 npm install
 npm run app
 ```
+
+**No AI yet?** Click **Install** next to its name, at the first start or in **Settings**, **My AIs**. Deskterity runs the official installer of its maker, in a console that you can see, then offers to sign you in. You see the exact command first, and nothing starts before you click. No agent can do this, and it is not possible from a phone.
 
 On first launch, Deskterity finds your AIs, asks a few questions and writes the configuration for you.
 

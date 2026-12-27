@@ -76,7 +76,7 @@ interface SignInProps {
 }
 
 /** The official program signs in by itself, in its own console. Deskterity only shows it. */
-function SignIn({ provider, account, send, onClose }: SignInProps) {
+export function SignIn({ provider, account, send, onClose }: SignInProps) {
   const { t } = usePreferences();
   const nameOf = useAccountName();
   const dialog = useRef<HTMLDialogElement>(null);

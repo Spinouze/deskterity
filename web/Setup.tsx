@@ -7,6 +7,7 @@ import { APPROVAL, LANGUAGES, TASK, type Language } from './i18n.ts';
 import { LocalGuide } from './LocalGuide.tsx';
 import logo from './logo.svg';
 import { modelColor, modelLabel } from './model.ts';
+import { isSignedOut } from './accounts.ts';
 import { usePreferences } from './preferences.tsx';
 import type { SendMessage } from './server.ts';
 
@@ -43,7 +44,10 @@ export function Setup({ providers, settings, send }: Props) {
   const suggested = suggestConfig(providers);
   const config = own ?? suggested;
   const local = providers.find(({ id }) => id === 'local');
-  const hasAi = providers.some(({ id, isFound }) => isFound && id !== 'online');
+  const found = providers.filter(({ id, isFound }) => isFound && id !== 'online');
+  const hasAi = found.length > 0;
+  /** Somebody could answer now. */
+  const isReady = found.some((info) => !isSignedOut(info));
 
   return (
     <div className="setup">
@@ -80,8 +84,8 @@ export function Setup({ providers, settings, send }: Props) {
         </fieldset>
 
         <h2>{t('setupAis')}</h2>
+        {!isReady && <p>{t('noAi')}</p>}
         <AiList providers={providers} send={send} />
-        {!hasAi && <p className="problem">{t('noAi')}</p>}
 
         {local && (
           <details className="more" open={expert || local.isFound}>
