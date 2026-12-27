@@ -40,7 +40,7 @@ body:
     attributes:
       label: Which AIs were working?
       multiple: true
-      options: [Claude, GPT, Gemini, A model on my computer, None]
+      options: [Claude, GPT, Gemini, A model on my computer]
   - type: input
     id: version
     attributes:

@@ -1,8 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: A security problem
-    url: https://github.com/Spinouze/deskterity/security/advisories/new
-    about: Please report it privately, not in a public issue.
   - name: The manual
     url: https://github.com/Spinouze/deskterity/blob/main/docs/MANUAL.md
     about: How everything works, in detail.
