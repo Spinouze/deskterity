@@ -1,0 +1,9 @@
+node_modules/
+dist/
+*.log
+release/
+installer/files/
+anywhere/*.exe
+anywhere/LICENSES.txt
+.env*
+.deskterity*/

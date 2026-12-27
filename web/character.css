@@ -1,0 +1,369 @@
+/* Movements of the characters. --t is the pace of each part, --k slows a calm one. */
+.sl {
+  fill: none;
+  stroke: var(--sv, var(--c));
+  stroke-width: 13;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dk {
+  stroke: color-mix(in srgb, var(--sv, var(--c)) 74%, #10121c);
+}
+.fa,
+.hd,
+.bd,
+.ey,
+.mv {
+  animation-duration: calc(var(--t, 1s) * var(--k, 1));
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+.bd {
+  --t: 3.2s;
+  animation-name: brt;
+  transform-origin: 78px 134px;
+}
+@keyframes brt {
+  50% {
+    transform: scaleY(1.025);
+  }
+}
+.ey {
+  --t: 4.6s;
+  animation-name: blk;
+  transform-origin: 83px 59px;
+}
+@keyframes blk {
+  0%,
+  94%,
+  100% {
+    transform: none;
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+.hm {
+  --t: 5s;
+  animation-name: nod;
+  transform-origin: 78px 84px;
+}
+@keyframes nod {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  30% {
+    transform: rotate(3deg);
+  }
+  60% {
+    transform: rotate(1deg);
+  }
+}
+.wk {
+  --t: 3.4s;
+  animation-name: foc;
+}
+/* From the screen to the hands, and back: the eyes follow the work. */
+@keyframes foc {
+  0%,
+  40%,
+  100% {
+    transform: rotate(1deg);
+  }
+  48%,
+  62% {
+    transform: rotate(9deg) translateY(2px);
+  }
+  70% {
+    transform: rotate(-2deg);
+  }
+  80% {
+    transform: rotate(5deg) translateY(1px);
+  }
+}
+.id {
+  --t: 2.6s;
+  animation-name: wob;
+}
+@keyframes wob {
+  0%,
+  100% {
+    transform: rotate(-6deg);
+  }
+  50% {
+    transform: rotate(6deg);
+  }
+}
+.bal {
+  --t: 0.9s;
+  animation-name: bal;
+  transform-origin: 6px 8px;
+}
+@keyframes bal {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(7deg);
+  }
+}
+.snr {
+  --t: 3.2s;
+  animation-name: snr;
+  transform-origin: 7px 9px;
+}
+@keyframes snr {
+  0%,
+  100% {
+    transform: scale(0.25);
+  }
+  55% {
+    transform: scale(1.15);
+  }
+}
+.ta {
+  --t: 0.26s;
+  animation-name: tap;
+}
+.tb {
+  --t: 0.31s;
+  animation-name: tap;
+  animation-direction: reverse;
+}
+@keyframes tap {
+  50% {
+    transform: rotate(-13deg);
+  }
+}
+.dr {
+  --t: 1.1s;
+  animation-name: drw;
+}
+@keyframes drw {
+  0%,
+  100% {
+    transform: rotate(9deg);
+  }
+  25% {
+    transform: rotate(-14deg);
+  }
+  50% {
+    transform: rotate(4deg);
+  }
+  75% {
+    transform: rotate(-9deg);
+  }
+}
+.lk {
+  --t: 3.4s;
+  animation-name: lok;
+}
+@keyframes lok {
+  0%,
+  100% {
+    transform: rotate(-7deg);
+  }
+  50% {
+    transform: rotate(9deg);
+  }
+}
+.fa.pu {
+  --t: 1.4s;
+  animation-name: psh;
+}
+@keyframes psh {
+  0%,
+  60%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  72%,
+  82% {
+    transform: rotate(5deg);
+  }
+}
+.pt {
+  --t: 2s;
+  animation-name: pnt;
+}
+@keyframes pnt {
+  0%,
+  100% {
+    transform: rotate(7deg);
+  }
+  40% {
+    transform: rotate(-13deg);
+  }
+  70% {
+    transform: rotate(-3deg);
+  }
+}
+.wv {
+  --t: 0.7s;
+  animation-name: wav;
+}
+@keyframes wav {
+  50% {
+    transform: rotate(-20deg);
+  }
+}
+.sp {
+  --t: 4.4s;
+  animation-name: sip;
+}
+@keyframes sip {
+  0%,
+  55%,
+  100% {
+    transform: rotate(26deg);
+  }
+  70%,
+  85% {
+    transform: none;
+  }
+}
+.sm {
+  --t: 2.4s;
+  animation-name: stm;
+  animation-timing-function: linear;
+}
+@keyframes stm {
+  from {
+    opacity: 0.8;
+  }
+  to {
+    transform: translateY(-11px);
+    opacity: 0;
+  }
+}
+.zl {
+  --t: 3s;
+  animation-name: zup;
+  animation-timing-function: linear;
+}
+@keyframes zup {
+  from {
+    opacity: 0;
+    transform: none;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(15px, -32px);
+  }
+}
+.clp {
+  --t: 2.6s;
+  animation-name: clp;
+}
+@keyframes clp {
+  0%,
+  70%,
+  100% {
+    transform: rotate(-24deg);
+  }
+  80%,
+  90% {
+    transform: none;
+  }
+}
+.prt {
+  --t: 5s;
+  animation-name: prt;
+}
+@keyframes prt {
+  0%,
+  15% {
+    transform: translateY(23px);
+  }
+  60%,
+  100% {
+    transform: none;
+  }
+}
+.photo {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  width: 76px;
+  border: 4px solid #fff;
+  border-bottom-width: 13px;
+  box-shadow: 0 6px 18px #0007;
+  pointer-events: none;
+}
+/* The lights of the garlands and the snow behind the window */
+.twk {
+  --t: 3s;
+  animation-name: twk;
+}
+@keyframes twk {
+  50% {
+    opacity: 0.35;
+  }
+}
+.flk {
+  --t: 4s;
+  animation-name: flk;
+  animation-timing-function: linear;
+}
+@keyframes flk {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(2px, 32px);
+  }
+}
+/* At work, the whole body moves. At rest, it only breathes, slowly. */
+.busy .bd {
+  --t: 1.1s;
+  animation-name: bsy;
+}
+@keyframes bsy {
+  0%,
+  100% {
+    transform: rotate(-0.8deg);
+  }
+  50% {
+    transform: rotate(1.6deg) scaleY(1.02);
+  }
+}
+.calm .bd {
+  --t: 4.8s;
+}
+.calm .lum {
+  opacity: 0.35;
+}
+.pop {
+  --t: 1.8s;
+  animation-name: pop;
+  animation-timing-function: ease-out;
+}
+@keyframes pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  25%,
+  65% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-4px, -40px) rotate(-60deg) scale(1.9);
+  }
+}
+:root[data-calm] .pop {
+  display: none;
+}
